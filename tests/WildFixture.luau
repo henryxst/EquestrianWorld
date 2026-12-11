@@ -7,9 +7,10 @@ local RegionCatalog = require("../src/server/exploration/RegionCatalog")
 local WildEncounters = require("../src/server/exploration/WildEncounters")
 local CaptureAcquisition = require("../src/server/exploration/CaptureAcquisition")
 local Rules = require("../src/server/economy/MarketRules")
+local Capacity = require("../src/server/properties/PlantelCapacity")
 
-local function new(options: WildEncounters.Config?, saved: { read game: typeof(EconomyFixture.new().save()), read wild: unknown }?, at: number?)
-	local f = EconomyFixture.new(nil, nil, if saved then saved.game else nil, at)
+local function new(options: WildEncounters.Config?, saved: { read game: typeof(EconomyFixture.new().save()), read wild: unknown }?, at: number?, plantel: typeof(Capacity.new())?)
+	local f = EconomyFixture.new(nil, nil, if saved then saved.game else nil, at, plantel)
 	local config = options or WildEncounters.defaults("teste", 245)
 	local input = { distance = 4, visible = true, present = true, access = true, permit = false,
 		limit = 8, fail = "", hook = nil :: (() -> ())? }
@@ -63,7 +64,12 @@ local function new(options: WildEncounters.Config?, saved: { read game: typeof(E
 				f.inventory.consumeCaptureFood(actor, item, receipt)
 				assert(input.fail ~= "after_food", "falha após consumir")
 			end,
-			hasCapacity = function(actor) return #f.registry.list(actor) < input.limit end,
+			hasCapacity = function(actor, id)
+				return #f.registry.list(actor) < input.limit and f.registry.canAcquire(actor, "capture", id)
+			end,
+			reserveCapacity = function(actor, id) f.registry.reserveCapacity(actor, "capture", id) end,
+			retainCapacity = function(actor, id) f.registry.retainCapacity(actor, "capture", id) end,
+			releaseCapacity = function(actor, id) f.registry.releaseCapacity(actor, "capture", id) end,
 			claim = function(id)
 				local h = f.registry.getCapture(id)
 				local origin = if h then h.captureOrigin else nil

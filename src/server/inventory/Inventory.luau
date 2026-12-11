@@ -46,11 +46,17 @@ export type Snapshot = {
 	capacity: number,
 	marketRevision: number?,
 	captureFood: { [string]: string }?,
+	storage: Contents?,
+	storageMoves: { [string]: string }?,
 	stacks: { Stack },
 	individuals: { Individual },
 }
 
 export type Service = {
+	read storage: (number) -> Contents,
+	read storedQuantity: (number, string) -> number,
+	read consumeStored: (number, string, number) -> (),
+	read moveStorage: (number, number, string, string, string, number, string?) -> (),
 	read hasInventory: (ownerUserId: number) -> boolean,
 	read marketRevision: (number) -> number,
 	read captureFoodReceipt: (number, string) -> string?,
@@ -209,6 +215,8 @@ local function new(dependencies: Dependencies): Service
 	local catalogVersion = integer(dependencies.catalogVersion, 1, MAX_SAFE_INTEGER, "catalogVersion")
 	local bags: { [number]: Bag? } = {}
 	local activeIds: { [string]: boolean? } = {}
+	local warehouses: { [number]: Bag? } = {}
+	local warehouseMoves: { [number]: { [string]: string }? } = {}
 
 	local function bagFor(ownerUserId: number): Bag
 		return assert(bags[integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")], "inventário inexistente")
@@ -518,6 +526,68 @@ local function new(dependencies: Dependencies): Service
 		return equipmentAt(bagFor(ownerUserId), "rider", nil)
 	end
 
+	local function storage(owner: number): Contents
+		bagFor(owner)
+		local warehouse = warehouses[owner]
+		return if warehouse then contents(warehouse, false) else { stacks = {}, individuals = {} }
+	end
+
+	local function storedQuantity(owner: number, item: string): number
+		bagFor(owner)
+		rulesFor(item)
+		local warehouse = warehouses[owner]
+		return if warehouse then itemQuantity(warehouse, item, false) else 0
+	end
+
+	local function consumeStored(owner: number, item: string, amount: number)
+		bagFor(owner)
+		local warehouse = assert(warehouses[owner], "depósito vazio")
+		local rule = rulesFor(item)
+		integer(amount, 1, rule.maxQuantity, "quantidade")
+		assert(not isIndividual(rule), "consumo do depósito exige item empilhável")
+		warehouse.stacks[item] = removeStack(warehouse, item, amount)
+	end
+
+	local function moveStorage(
+		owner: number, slots: number, request: string, direction: string, item: string, amount: number, instance: string?
+	)
+		local personal = bagFor(owner)
+		integer(slots, 1, MAX_CAPACITY, "capacidade do depósito")
+		identifier(request, "requestId")
+		assert(direction == "deposit" or direction == "withdraw", "movimento inválido")
+		local rule = rulesFor(item)
+		integer(amount, 1, rule.maxQuantity, "quantidade")
+		if isIndividual(rule) then
+			assert(amount == 1, "item individual exige uma unidade")
+			identifier(instance, "instanceId")
+		else
+			assert(instance == nil, "pilha sem instanceId")
+		end
+		local receipt = table.concat({direction, item, tostring(amount), instance or "-"}, ":")
+		local moves = warehouseMoves[owner] or {}
+		if moves[request] then
+			assert(moves[request] == receipt, "requestId reutilizado com transferência diferente")
+			return
+		end
+		local warehouse = table.clone(warehouses[owner] or makeBag(MAX_CAPACITY))
+		warehouse.capacity = slots
+		local from, to = if direction == "deposit" then personal else warehouse,
+			if direction == "deposit" then warehouse else personal
+		assert(amount <= rule.maxQuantity - itemQuantity(to, item, true), "quantidade máxima do item excedida")
+		if instance then
+			local entry = assert(from.individuals[instance], "item individual não possuído")
+			assert(entry.itemId == item and entry.location == "bag", "instância incompatível ou equipada")
+			requireSpace(to, 1)
+			to.individuals[instance], from.individuals[instance] = entry, nil
+		else
+			local left, right = removeStack(from, item, amount), addStack(to, rule, item, amount)
+			from.stacks[item], to.stacks[item] = left, right
+		end
+		warehouses[owner] = warehouse
+		moves[request] = receipt
+		warehouseMoves[owner] = moves
+	end
+
 	local function snapshot(ownerUserId: number): Snapshot
 		local bag = bagFor(ownerUserId)
 		local saved = contents(bag, true)
@@ -528,26 +598,14 @@ local function new(dependencies: Dependencies): Service
 			capacity = bag.capacity,
 			marketRevision = bag.marketRevision,
 			captureFood = table.clone(bag.captureFood) :: { [string]: string },
+			storage = if warehouses[ownerUserId] then storage(ownerUserId) else nil,
+			storageMoves = if warehouseMoves[ownerUserId] then table.clone(assert(warehouseMoves[ownerUserId])) else nil,
 			stacks = saved.stacks,
 			individuals = saved.individuals,
 		}
 	end
 
-	local function restore(ownerUserId: number, rawSnapshot: unknown)
-		requireNewOwner(ownerUserId)
-		local saved = object(rawSnapshot, "snapshot")
-		assert(saved.schemaVersion == SCHEMA_VERSION, "schemaVersion não suportada")
-		assert(saved.catalogVersion == catalogVersion, "catalogVersion não suportada")
-		assert(saved.ownerUserId == ownerUserId, "snapshot de outro proprietário")
-		local bag = makeBag(saved.capacity)
-		bag.marketRevision = if saved.marketRevision == nil then 0 else integer(saved.marketRevision, 0, MAX_SAFE_INTEGER, "marketRevision")
-		if saved.captureFood ~= nil then
-			for receipt, itemId in pairs(object(saved.captureFood, "captureFood")) do
-				local item = identifier(itemId, "itemId")
-				assert(not isIndividual(rulesFor(item)), "recibo de alimento inválido")
-				bag.captureFood[identifier(receipt, "feedReceipt")] = item
-			end
-		end
+	local function parseContents(ownerUserId: number, bag: Bag, saved: Object, pending: { [string]: boolean }, warehouse: boolean)
 		local counts: { [string]: number? } = {}
 
 		local function addCount(itemId: string, amount: number, maxQuantity: number)
@@ -573,7 +631,8 @@ local function new(dependencies: Dependencies): Service
 		for _, value in ipairs(array(saved.individuals, "individuals")) do
 			local raw = object(value, "individual")
 			local id = identifier(raw.id, "instanceId")
-			assert(not activeIds[id] and bag.individuals[id] == nil, "instanceId duplicado")
+			assert(not activeIds[id] and not pending[id], "instanceId duplicado")
+			pending[id] = true
 			local itemId = identifier(raw.itemId, "itemId")
 			local rules = rulesFor(itemId)
 			assert(isIndividual(rules), "registro individual contém item empilhável")
@@ -587,7 +646,8 @@ local function new(dependencies: Dependencies): Service
 			end
 
 			local location = raw.location
-			assert(location == "bag" or location == "rider" or location == "horse", "location inválida")
+			assert(location == "bag" or (not warehouse and (location == "rider" or location == "horse")),
+				"location inválida")
 			local horseId: string? = nil
 			local breed: string? = nil
 			if location == "horse" then
@@ -607,15 +667,59 @@ local function new(dependencies: Dependencies): Service
 			})
 		end
 		requireSpace(bag, 0)
-		for id in pairs(bag.individuals) do
-			activeIds[id] = true
+	end
+
+	local function restore(ownerUserId: number, rawSnapshot: unknown)
+		requireNewOwner(ownerUserId)
+		local saved = object(rawSnapshot, "snapshot")
+		assert(saved.schemaVersion == SCHEMA_VERSION, "schemaVersion não suportada")
+		assert(saved.catalogVersion == catalogVersion, "catalogVersion não suportada")
+		assert(saved.ownerUserId == ownerUserId, "snapshot de outro proprietário")
+		local bag = makeBag(saved.capacity)
+		bag.marketRevision = if saved.marketRevision == nil then 0 else integer(saved.marketRevision, 0, MAX_SAFE_INTEGER, "marketRevision")
+		if saved.captureFood ~= nil then
+			for receipt, itemId in pairs(object(saved.captureFood, "captureFood")) do
+				local item = identifier(itemId, "itemId")
+				assert(not isIndividual(rulesFor(item)), "recibo de alimento inválido")
+				bag.captureFood[identifier(receipt, "feedReceipt")] = item
+			end
 		end
+		local pending: { [string]: boolean } = {}
+		parseContents(ownerUserId, bag, saved, pending, false)
+		local warehouse: Bag? = nil
+		if saved.storage ~= nil then
+			warehouse = makeBag(MAX_CAPACITY)
+			parseContents(ownerUserId, warehouse, object(saved.storage, "storage"), pending, true)
+		end
+		local moves: { [string]: string }? = nil
+		if saved.storageMoves ~= nil then
+			assert(warehouse, "transferências sem depósito")
+			local parsed: { [string]: string } = {}
+			for receipt, fingerprint in pairs(object(saved.storageMoves, "storageMoves")) do
+				assert(type(fingerprint) == "string" and #fingerprint <= 180, "recibo de depósito inválido")
+				local direction, item, quantity, instance = string.match(fingerprint, "^([a-z]+):([%w_%-]+):(%d+):([%w_%-]+)$")
+				assert(direction == "deposit" or direction == "withdraw", "movimento inválido")
+				local rule = rulesFor(assert(item))
+				local count = integer(tonumber(quantity), 1, rule.maxQuantity, "quantidade")
+				if isIndividual(rule) then
+					assert(count == 1 and instance ~= "-", "recibo individual inválido")
+					identifier(instance, "instanceId")
+				else
+					assert(instance == "-", "recibo de pilha inválido")
+				end
+				parsed[identifier(receipt, "requestId")] = fingerprint
+			end
+			moves = parsed
+		end
+		for id in pairs(pending) do activeIds[id] = true end
+		warehouses[ownerUserId], warehouseMoves[ownerUserId] = warehouse, moves
 		bags[ownerUserId] = bag
 	end
 
 	return table.freeze({
 		create = create,
-		hasInventory = hasInventory,
+		hasInventory = hasInventory, storage = storage, moveStorage = moveStorage,
+		storedQuantity = storedQuantity, consumeStored = consumeStored,
 		marketRevision = marketRevision, exchange = exchange,
 		captureFoodReceipt = captureFoodReceipt, consumeCaptureFood = consumeCaptureFood,
 		add = add,
