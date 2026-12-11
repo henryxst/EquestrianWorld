@@ -16,10 +16,10 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 | 10 · Haras e propriedades | Propriedade inicial, construção, alocação, estoque, administração e capacidade integrada validados em Luau na entrega anterior. |
 | 11 · Competições | Cinco modalidades piloto, elegibilidade, julgamento, prêmios, histórico e campeonatos validados em Luau na entrega anterior. |
 | 12 · Interfaces | Menu, HUD e telas nativas com demonstração, projeções e estados verificados em Luau e Rojo. Entrega anterior. Aprovação visual depende do Studio. |
-| 13 · Persistência e segurança integradas | Perfis versionados, agregado coordenado, sessões cercadas, remotes e piloto conectado. Validados em Luau e Rojo. PR #12 em revisão. DataStore e sincronização real dependem da engine. |
-| 14 · Contratos 3D | Contratos Luau, reserva de montaria, catálogo, análise de marcha, documentação e ensaio FBX sintético. Incremento atual. Aurora e validação física aguardam produção e Studio. |
-| 15 · Auditoria | Após revisar a Etapa 14, consolidar resultados remotos e preparar a matriz de testes no Studio. |
+| 13 · Persistência e segurança integradas | Perfis versionados, agregado coordenado, sessões cercadas, remotes e piloto conectado. Validados em Luau e Rojo. PR #12 da cadeia de revisão. DataStore e sincronização real dependem da engine. |
+| 14 · Contratos 3D | Contratos Luau, reserva de montaria, catálogo, análise de marcha, documentação e ensaio FBX sintético. PR #13 da cadeia de revisão. Aurora e validação física aguardam produção e Studio. |
+| 15 · Auditoria | Auditoria remota, correções, matriz de requisitos, automação, guia Windows e plano da primeira fatia. Incremento atual em revisão. |
 
 ## Retomada da produção visual
 
-Aplicar o [plano da Aurora](aurora.md) e montar uma cena compacta com piquete e trilha. Validar anatomia, skinning, marcha picada, importação e montagem com dois clientes, incluindo respawn, desconexão e disputa pela mesma égua. Depois da validação da fatia descrita no [GDD](gdd.md), avançar para exploração e doma com ativos, haras persistente e multiplayer expandido.
+Após a revisão, seguir o [plano de produção visual](plano-producao-visual.md) e aplicar o [plano da Aurora](aurora.md) e montar uma cena compacta com piquete e trilha. Validar anatomia, skinning, marcha picada, importação e montagem com dois clientes, incluindo respawn, desconexão e disputa pela mesma égua. Depois da validação da fatia descrita no [GDD](gdd.md), avançar para exploração e doma com ativos, haras persistente e multiplayer expandido.

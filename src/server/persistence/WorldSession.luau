@@ -203,17 +203,18 @@ local function new(storage: Storage, driver: Driver, config: Config)
 		end
 		local p = existing or Schema.profile(owner, stamp)
 		p.lastAccess = math.max(p.lastAccess, stamp)
-		profiles[key], players[owner], dirty = p, "ready", true
+		profiles[key], dirty = p, true
+		if players[owner] ~= "loading" then return false end
+		players[owner] = "ready"
 		return true
 	end
 
 	local function leave(owner: number): boolean
-		if running or players[owner] ~= "ready" then return false end
-		players[owner] = "closing"
-		-- The aggregate already contains the change, even if a write is awaiting confirmation.
-		local result = if phase == "ready" then save(false) else false
+		local current = players[owner]
+		if current ~= "ready" and current ~= "loading" then return false end
 		players[owner] = "closed"
-		return result
+		-- Closing admission must not wait for a domain operation or a storage confirmation.
+		return current == "ready" and not running and phase == "ready" and save(false)
 	end
 
 	local function run(owner: number, token: string, signature: string, expected: number, apply: () -> (boolean, string?)): Outcome

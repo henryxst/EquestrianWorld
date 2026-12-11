@@ -35,6 +35,11 @@ local attachments: { [string]: string } = {
 	hoof_hind_L = "hind_hoof_L", hoof_hind_R = "hind_hoof_R",
 }
 
+local optional: { [string]: boolean? } = {
+	jaw = true, ear_L = true, ear_R = true, tail_tip = true, neck_tip = true,
+	front_pastern_L = true, front_pastern_R = true, hind_pastern_L = true, hind_pastern_R = true,
+}
+
 export type Bone = { read name: string, read parent: string?, read role: "root" | "deform" | "control" }
 
 local function validName(name: unknown): boolean
@@ -43,7 +48,7 @@ end
 
 local function validate(version: string, bones: { Bone }, mapping: { [string]: string }): { [string]: string }
 	assert(version == VERSION, "versão de rig incompatível")
-	assert(#bones >= #semantics and #bones <= 400, "quantidade de ossos inválida")
+	assert(#bones > 0 and #bones <= 400, "quantidade de ossos inválida")
 	local byName: { [string]: Bone } = {}
 	for _, bone in ipairs(bones) do
 		assert(validName(bone.name) and not byName[bone.name], "nome de osso inválido ou duplicado")
@@ -63,7 +68,9 @@ local function validate(version: string, bones: { Bone }, mapping: { [string]: s
 
 	local used: { [string]: string } = {}
 	for _, semantic in ipairs(semantics) do
-		local actual = assert(mapping[semantic], "osso semântico ausente: " .. semantic)
+		local actual = mapping[semantic]
+		if actual == nil and optional[semantic] then continue end
+		assert(actual, "osso semântico ausente: " .. semantic)
 		local bone = assert(byName[actual], "osso de origem ausente")
 		assert(not used[actual], "um osso mapeia dois papéis")
 		assert(bone.role == (if semantic == "root" then "root" else "deform"), "controle não pode ocupar papel de deformação")
@@ -74,6 +81,8 @@ local function validate(version: string, bones: { Bone }, mapping: { [string]: s
 	end
 
 	for child, parent in pairs(parents) do
+		if not mapping[child] then continue end
+		while not mapping[parent] do parent = parents[parent] end
 		local cursor = byName[mapping[child]].parent
 		while cursor and not used[cursor] do cursor = byName[cursor].parent end
 		assert(cursor == mapping[parent], "ramo incompatível com a anatomia: " .. child)
@@ -98,5 +107,5 @@ end
 
 return table.freeze({
 	version = VERSION, semantics = table.freeze(semantics), parents = table.freeze(parents),
-	attachments = table.freeze(attachments), validate = validate, attachmentMap = attachmentMap,
+	attachments = table.freeze(attachments), optional = table.freeze(optional), validate = validate, attachmentMap = attachmentMap,
 })

@@ -135,6 +135,32 @@ check("rig rejeita versão, duplicação semântica, ciclo e rama trocada", func
 	reject("ramo incompatível", function() Rig.validate(Rig.version, bones, names) end)
 end)
 
+check("rig aproveita cadeia funcional sem ossos opcionais e preserva os pontos essenciais", function()
+	local bones, names = skeleton()
+	local jaw, pastern = names.jaw, names.front_pastern_L
+	local reduced: { Rig.Bone } = {}
+	for _, bone in ipairs(bones) do
+		if bone.name ~= jaw and bone.name ~= pastern then
+			local entry: Rig.Bone = {
+				name = bone.name, parent = if bone.parent == pastern then names.front_fetlock_L else bone.parent, role = bone.role,
+			}
+			table.insert(reduced, entry)
+		end
+	end
+	names.jaw, names.front_pastern_L = nil, nil
+	assert(Rig.validate(Rig.version, reduced, names).front_hoof_L == names.front_hoof_L)
+	names.front_hoof_L = nil
+	reject("semântico ausente", function() Rig.validate(Rig.version, reduced, names) end)
+end)
+
+check("manifesto de cavalo exige medidas físicas positivas e clipes conhecidos", function()
+	local m = table.clone(manifest("approved")) :: { [string]: unknown }
+	m.animations = {"ClipAusente"}
+	reject("clipe equino", function() Asset.validate(m :: Asset.Manifest) end)
+	m.animations, m.dimensions = {"Idle"}, {x = 0, y = 1, z = 1}
+	reject("largura", function() Asset.validate(m :: Asset.Manifest) end)
+end)
+
 check("controle do rig não substitui deformador", function()
 	local bones, names = skeleton()
 	local control: Rig.Bone = { name = "IK_left", parent = names.front_pastern_L, role = "control" }

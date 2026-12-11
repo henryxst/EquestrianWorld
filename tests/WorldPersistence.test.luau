@@ -226,6 +226,58 @@ check("mutação rejeitada e reentrada não produzem recibo nem alteram a revis�
 	assert(not result.ok and a.api.revision(1) == 1 and a.work(1) == 20)
 end)
 
+check("saída durante operação fecha o jogador e preserva a mutação já em curso", function()
+	local t = board()
+	local a = fixture(t, "a")
+	assert(a.api.start() and a.api.enter(1))
+	local work = coroutine.create(function()
+		return a.api.run(1, "outer", "work", 1, function()
+			coroutine.yield()
+			return true, nil
+		end)
+	end)
+	assert(coroutine.resume(work) and coroutine.status(work) == "suspended")
+	assert(not a.api.leave(1) and a.api.playerPhase(1) == "closed")
+	local ok, result = coroutine.resume(work)
+	assert(ok and result.ok and not a.api.available(1) and a.api.playerPhase(1) == "closed")
+	assert(a.api.enter(1) and a.recovered() == 2 and a.grants() == 1)
+	assert(a.api.revision(1) == 2 and a.api.shutdown())
+end)
+
+check("saída durante concessão guarda o perfil sem reabrir a sessão", function()
+	local t = board()
+	local grants = 0
+	local api = Session.new(t.storage, {
+		restore = function() end, snapshot = function() return {} end,
+		grant = function() grants += 1; coroutine.yield() end, recover = function() end,
+	}, {
+		key = "world", session = "loading", server = "loading", leaseSeconds = 20, autosaveSeconds = 6,
+		attempts = 1, now = function() return t.clock.now end, sleep = function() end,
+		jitter = function() return 0 end, log = function() end,
+	})
+	assert(api.start())
+	local load = coroutine.create(function() return api.enter(1) end)
+	assert(coroutine.resume(load) and coroutine.status(load) == "suspended")
+	assert(not api.leave(1) and api.playerPhase(1) == "closed")
+	local ok, entered = coroutine.resume(load)
+	assert(ok and not entered and not api.available(1))
+	assert(api.enter(1) and grants == 1 and api.shutdown())
+	assert(Schema.load(t.storage.peek("world")).profiles["1"].revision == 0)
+end)
+
+check("limite de recibos do piloto sobrevive ao restauro sem aplicar duplicatas", function()
+	local t = board()
+	local a = fixture(t, "a")
+	assert(a.api.start() and a.api.enter(1))
+	for index = 1, 512 do assert(a.apply(1, "r_" .. index, index, 1).ok) end
+	assert(a.apply(1, "r_513", 513, 1).code == "receipt_capacity")
+	assert(a.api.shutdown())
+	local b = fixture(t, "b")
+	assert(b.api.start() and b.api.enter(1) and b.work(1) == 532)
+	assert(b.apply(1, "r_512", 512, 1).ok and b.work(1) == 532)
+	assert(b.apply(1, "r_513", 513, 1).code == "receipt_capacity")
+end)
+
 check("falha do domínio isola mundo em memória e impede salvar mutação parcial", function()
 	local t = board()
 	local a = fixture(t, "a")

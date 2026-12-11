@@ -1,6 +1,7 @@
 --!strict
 
 local Rig = require("./RigContract")
+local Animation = require("./AnimationCatalog")
 export type Kind = "horse" | "terrain" | "haras" | "stable" | "paddock" | "pasture" | "fence" | "gate"
 	| "roundpen" | "track" | "arena" | "vegetation" | "rock" | "road" | "trail" | "lake" | "river" | "equipment"
 type Status = "pending" | "fixture" | "review" | "approved"
@@ -59,9 +60,10 @@ local function validate(manifest: Manifest, exists: ((string) -> boolean)?): boo
 			and type(manifest.license.commercial) == "boolean" and type(manifest.license.modify) == "boolean", "licença inválida")
 	end
 	if manifest.dimensions then
-		number(manifest.dimensions.x, 0, 1e5, "largura")
-		number(manifest.dimensions.y, 0, 1e5, "profundidade")
-		number(manifest.dimensions.z, 0, 1e5, "altura")
+		local minimum = if manifest.kind == "horse" then 0.00001 else 0
+		number(manifest.dimensions.x, minimum, 1e5, "largura")
+		number(manifest.dimensions.y, minimum, 1e5, "profundidade")
+		number(manifest.dimensions.z, minimum, 1e5, "altura")
 	end
 	if manifest.pivot then
 		number(manifest.pivot.x, -1e5, 1e5, "pivô")
@@ -99,7 +101,12 @@ local function validate(manifest: Manifest, exists: ((string) -> boolean)?): boo
 		distance, triangles = lod.distance, lod.triangles
 	end
 	for _, label in ipairs(manifest.interactions or {}) do id(label) end
-	for _, clip in ipairs(manifest.animations or {}) do id(clip) end
+	local clips: { [string]: boolean } = {}
+	for _, clip in ipairs(manifest.animations or {}) do
+		id(clip)
+		assert(not clips[clip] and (manifest.kind ~= "horse" or Animation.clips[clip]), "clipe equino ausente ou duplicado")
+		clips[clip] = true
+	end
 	if manifest.kind == "horse" and manifest.rigVersion then assert(manifest.rigVersion == Rig.version, "rig de outra versão") end
 
 	if status ~= "pending" then
@@ -109,7 +116,8 @@ local function validate(manifest: Manifest, exists: ((string) -> boolean)?): boo
 	end
 	if status == "review" or status == "approved" then
 		local license = assert(manifest.license, "licença ausente")
-		assert(manifest.origin and license.commercial and license.modify, "falta permissão comercial e de modificação")
+		assert(manifest.origin and #manifest.origin > 0 and license.commercial and license.modify,
+			"falta permissão comercial e de modificação")
 	end
 	if status == "approved" then
 		for _, gate in ipairs(if manifest.kind == "horse" then gates else worldGates) do

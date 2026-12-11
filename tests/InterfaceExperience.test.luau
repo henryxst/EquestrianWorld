@@ -291,6 +291,24 @@ test("falha de entrega usa a mesma chave ao consultar e ignora respostas antigas
 	assert(f.api.state().notifications[1].code == "done" and #f.reads == 3)
 end)
 
+test("indisponibilidade temporária na consulta conserva recibo de ação com resultado incerto", function()
+	local f = fixture()
+	f.api.go("market")
+	f.complete(1, purchase())
+	assert(f.api.choose("oferta", 1) and f.api.confirm(true))
+	f.writes[1].done(nil, "timeout")
+	for index, code in ipairs({ "profile_loading", "rate_limited", "unavailable" }) do
+		assert(f.api.retry())
+		local nextWrite = f.writes[index + 1]
+		assert(nextWrite.request.requestId == "ui_1")
+		nextWrite.done({ requestId = "ui_1", ok = false, code = code }, nil)
+		assert(f.api.state().retryable and not f.api.choose("oferta", 1))
+	end
+	assert(f.api.retry() and f.writes[5].request.requestId == "ui_1")
+	f.writes[5].done({ requestId = "ui_1", ok = true }, nil)
+	assert(not f.api.state().retryable and f.api.state().notifications[1].code == "done")
+end)
+
 test("resposta a ação fechada não abre menu antigo e preserva aviso", function()
 	local f = fixture()
 	f.api.start()
