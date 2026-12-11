@@ -14,6 +14,10 @@ A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de se
 | `docs` | Especificação e continuidade da produção |
 | `tests` | Suíte Luau executada fora do place |
 
+## Estado da versão auditada
+
+A Etapa 15 valida a lógica remota, o build e o ensaio FBX sintético. O roteiro do Windows leva ao primeiro teste em memória no Roblox Studio. O modelo e a montaria física da Aurora aguardam produção e validação. [Auditoria geral](docs/auditoria-geral.md) · [Primeira execução no Windows](docs/primeira-execucao.md)
+
 ## Testar lógica pura
 
 Use o Luau CLI 0.749 a partir da raiz do repositório.
@@ -39,6 +43,8 @@ luau scripts/simulate-properties.luau
 luau scripts/simulate-competitions.luau
 ```
 
+Para executar a bateria reproduzível com Python 3.10 ou superior, use `python scripts/verify.py` com Git, Luau e Rojo no `PATH`. Veja as opções de LSP e Blender no [roteiro de primeira execução](docs/primeira-execucao.md).
+
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
 
 ## Montar e abrir o place
@@ -54,6 +60,10 @@ No Studio, pressione **Play** para acessar o Caderno do Haras com sessão de jog
 
 ## Documentação
 
+- [Auditoria geral](docs/auditoria-geral.md)
+- [Matriz de requisitos](docs/matriz-requisitos.md)
+- [Riscos e pendências](docs/riscos-e-pendencias.md)
+- [Plano de produção visual](docs/plano-producao-visual.md)
 - [GDD](docs/gdd.md)
 - [Arquitetura](docs/arquitetura.md)
 - [Contratos de inventário e equipamentos](docs/inventario-equipamentos.md)

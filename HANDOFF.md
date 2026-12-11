@@ -2,11 +2,15 @@
 
 ## Estado atual
 
-A Etapa 14 segue em `dev/contratos-3d-animacao`, com base em `e230faa` de `dev/persistencia-seguranca`. A revisão é incremental sobre a Etapa 13. [PR #12, base da Etapa 14](https://github.com/henryxst/EquestrianWorld/pull/12)
+A Etapa 15 segue em `dev/auditoria-geral` sobre `6d3ca21` de `dev/contratos-3d-animacao`. Os PRs anteriores formam uma cadeia revisável, com simulação sem conflitos no dia da auditoria. Nenhum merge foi executado. [PR #13, base](https://github.com/henryxst/EquestrianWorld/pull/13) · [Auditoria e consolidação](docs/auditoria-geral.md)
 
-A entrega define manifestos versionados, rig semântico, catálogo de animações, análise de marcha, projeção de aparência e reserva de montaria autoritativa. O servidor lê os dados existentes de cavalo, crescimento, saúde, equipamento e contexto. A aba Aparência representa o estado autorizado. O adaptador espacial de montaria permanece desabilitado. A Aurora é o piloto de uma égua Mangalarga Marchador adulta de marcha picada, com manifesto pendente. [Contratos 3D](docs/contratos-3d.md) · [Plano da Aurora](docs/aurora.md)
+A auditoria corrigiu fechamento de sessão durante ações ou concessão, preservação de recibo na UI após uma resposta temporária, aceitação de rigs menores com anatomia essencial e validação dos manifestos equinos. Montaria física, captura espacial, comércio bilateral e competição pelo cliente continuam fechados no piloto. [Riscos e evidências](docs/riscos-e-pendencias.md) · [Matriz de requisitos](docs/matriz-requisitos.md)
 
-A configuração padrão continua em memória. A Etapa 13 manteve DataStore isolado no Studio, um gravador com lease/fencing e admissão restrita no gateway. Suas regressões foram reexecutadas. [Persistência, ameaças e recuperação](docs/persistencia-seguranca.md)
+## Registro de testes da Etapa 15
+
+- 317 testes aprovados em 13 suítes. Foram reexecutados os 311 anteriores, adicionados seis casos e ampliadas duas simulações no teste integral.
+- Cinco simulações avulsas, análise estática Luau, LSP 1.70.1 com tipos Roblox, compilação de 85 arquivos Luau, build e sourcemap Rojo 7.7.1, links e diff aprovados.
+- Blender 4.3.2 headless reproduziu o fixture FBX e o inspetor. A cobertura mediu 6.126/6.188 linhas instrumentadas de 36 módulos `src` carregados nas suítes. [Versões, limites e reprodução](docs/auditoria-geral.md)
 
 ## Registro de testes da Etapa 14
 
@@ -24,4 +28,4 @@ Arquivos de build, testes, relatórios e fixtures são gerados em `build/` e fic
 
 ## Pendências e sequência
 
-O Blender real ainda precisa de referências autorizadas, seleção do ativo, anatomia, rig e skinning da Aurora, medição da marcha, bake e comparativo visual. O Studio precisa do Importador 3D, validação de rig, clipes, permissões, colisões, streaming, replicação da montaria, desmontagem segura, disputa entre dois clientes e benchmark móvel. O Codex Web executou lógica e validação estática de Roblox e ensaio técnico Blender. A validação do jogo, DataStore real, publicação e IDs de produção permanecem pendentes. A auditoria da Etapa 15 começa após revisão desta entrega. [Roadmap](docs/roadmap.md)
+O ambiente remoto executou Luau, validou estaticamente as APIs Roblox e repetiu o ensaio sintético no Blender. Windows, Roblox Studio, DataStore real, UIs em dispositivo, importação da égua, montagem real e desempenho em multiplayer permanecem pendentes. Revisar o PR antes de consolidar ou iniciar aquisição de ativos. Depois da aprovação, selecionar o modelo licenciado da Aurora, validar primeiro a sessão em memória no Studio e preparar a fatia de baia, piquete e trilha. [Windows e Studio](docs/primeira-execucao.md) · [Plano de produção](docs/plano-producao-visual.md)

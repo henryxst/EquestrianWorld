@@ -76,6 +76,7 @@ local function serializable(value: unknown)
 		end
 	end
 	check(value, 0)
+	return BUDGET - remaining
 end
 
 local function preferences(raw: unknown): { scale: number, largeText: boolean, reduceMotion: boolean }

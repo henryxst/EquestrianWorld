@@ -10,7 +10,7 @@ Os modelos de mundo têm templates para terreno, haras, baia, piquete, pastagem,
 
 ## Rig semântico
 
-A versão do rig fixa 46 papéis. O mapa referencia nomes de origem e valida hierarquia, ciclos, duplicatas, papel de deformação e lado do membro. Ossos auxiliares podem permanecer no arquivo editável. Documente como eles se relacionam com os deformadores e confira a hierarquia final depois do bake. No fixture os nomes semânticos coincidem com os nomes exportados. Em um rig adquirido, os nomes existentes podem ser mapeados na cópia de trabalho.
+A versão do rig enumera 46 papéis. Mandíbula, orelhas, ponta da cauda, segundo segmento de pescoço e quartelas podem ficar sem osso próprio quando o rig de origem preserva os apoios, as cadeias essenciais e os 23 attachments. Quando faltar um detalhe opcional, a hierarquia mapeia para o ancestral semântico disponível. O portão visual continua exigindo deformação adequada. O mapa referencia nomes de origem e valida hierarquia, ciclos, duplicatas, papel de deformação e lado do membro. Ossos auxiliares podem permanecer no arquivo editável. Documente como eles se relacionam com os deformadores e confira a hierarquia final depois do bake. No fixture os nomes semânticos coincidem com os nomes exportados. Em um rig adquirido, os nomes existentes podem ser mapeados na cópia de trabalho.
 
 | Região | Requisitos de inspeção |
 | --- | --- |

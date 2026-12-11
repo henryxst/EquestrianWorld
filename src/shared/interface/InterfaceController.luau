@@ -40,6 +40,7 @@ local MESSAGES: { [string]: string } = {
 	unknown_result = "A confirmação não chegou. Consulte novamente usando a mesma solicitação.",
 	awaiting_save = "Ação registrada nesta sessão. Salvamento pendente.",
 	rate_limited = "Aguarde antes de enviar outra solicitação.",
+	receipt_capacity = "Este perfil atingiu o limite de ações da sessão de teste.",
 	profile_loading = "O perfil ainda está sendo carregado ou salvo.",
 	profile_locked = "O mundo já tem uma sessão de escrita. Aguarde a liberação para tentar novamente.",
 	profile_failed = "O perfil não pôde ser carregado com segurança. O progresso salvo foi preservado.",
@@ -47,6 +48,10 @@ local MESSAGES: { [string]: string } = {
 	training_complete = "Sessão de treinamento concluída.", health = "Há um cavalo que precisa de cuidado.",
 	competition = "Confira a atualização da competição.", award = "Premiação recebida.",
 	capacity = "Não há capacidade para esta operação.",
+}
+
+local RETRY_LATER: { [string]: boolean } = {
+	profile_loading = true, profile_locked = true, unavailable = true, rate_limited = true,
 }
 
 local DOMAIN_NOTICES: { [NoticeKind]: "success" | "warning" } = {
@@ -212,6 +217,8 @@ local function new(adapter: Adapter, nextId: () -> string)
 				notify(if result.pending == true then "awaiting_save" else "done", if result.pending == true then "warning" else "success")
 			else
 				local code = result.code
+				-- This denial only describes the retry. The original request may still have committed.
+				if saved and type(code) == "string" and RETRY_LATER[code] then retry = sent end
 				notify(if type(code) == "string" and MESSAGES[code] then code else "blocked", "error")
 			end
 			pending, cancelAction = nil, nil
