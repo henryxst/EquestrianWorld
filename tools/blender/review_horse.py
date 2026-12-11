@@ -35,6 +35,10 @@ def main():
     parser.add_argument("--withers", nargs=3, type=float, metavar=("X", "Y", "Z"))
     parser.add_argument("--ortho-scale", type=float, help="Fixed frame scale for comparisons in common units")
     parser.add_argument("--samples", type=int, default=10, help="Cycles samples per pixel")
+    parser.add_argument("--studio", action="store_true", help="Add a neutral floor, warm key, fill and rim lights")
+    parser.add_argument("--view", action="append", choices=("left", "right", "front", "rear", "three-quarter",
+                        "three-quarter-right", "head", "head-right", "limbs", "wire-left", "wire-joints"),
+                        help="Render only this view. Can be repeated.")
     parser.add_argument("--head-center", nargs=3, type=float, metavar=("X", "Y", "Z"),
                         help="Fixed head camera target for before/after comparisons")
     parser.add_argument("--skip-renders", action="store_true")
@@ -127,9 +131,27 @@ def main():
         raise ValueError("orthographic scale must be finite and positive")
     lighting_size = scale / 1.45
     center.z = ground + scale * 0.32
-    for direction, energy in ((left + up * 2 + forward, 105), (-left + up * 2 - forward, 55)):
+    lights = ((left + up * 2 + forward, 105, (1, 1, 1), 1.5),
+              (-left + up * 2 - forward, 55, (1, 1, 1), 1.5))
+    if args.studio:
+        scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0.26
+        scene.view_settings.exposure = -0.32
+        lights = ((-left * 0.9 + up * 1.12 + forward * 0.8, 125, (1, 0.91, 0.82), 1.28),
+                  (left * 0.85 + up * 0.63 + forward, 39, (0.88, 0.93, 1), 1.65),
+                  (left * 0.3 + up * 0.95 - forward, 61, (1, 0.93, 0.85), 1.15))
+        bpy.ops.mesh.primitive_plane_add(size=lighting_size * 200, location=(0, 0, ground - size * 0.0007))
+        floor = bpy.context.object
+        floor.name = "Neutral stage (render only)"
+        material = bpy.data.materials.new("Warm gray backdrop")
+        material.use_nodes = True
+        floor_bsdf = material.node_tree.nodes["Principled BSDF"]
+        floor_bsdf.inputs["Base Color"].default_value = (0.13, 0.12, 0.108, 1)
+        floor_bsdf.inputs["Roughness"].default_value = 0.83
+        floor.data.materials.append(material)
+    for direction, energy, color, softness in lights:
         light = bpy.data.lights.new("Neutral softbox", "AREA")
-        light.energy, light.size = energy * lighting_size ** 2, lighting_size * 1.5
+        light.energy, light.size = energy * lighting_size ** 2, lighting_size * softness
+        light.color = color
         lamp = bpy.data.objects.new(light.name, light)
         scene.collection.objects.link(lamp)
         lamp.location = center + direction * lighting_size
@@ -164,10 +186,14 @@ def main():
         ("left", left, center, 1, False), ("right", -left, center, 1, False),
         ("front", forward, center, 1, False), ("rear", -forward, center, 1, False),
         ("three-quarter", left + forward * 0.72 + up * 0.12, center, 1, False),
+        ("three-quarter-right", -left + forward * 0.66 + up * 0.09, center, 1, False),
         ("head", left + forward * 0.40, head_center, 0.40, False),
+        ("head-right", -left + forward * 0.34, head_center, 0.40, False),
         ("limbs", left + forward * 0.12, limb_center, 0.78, False),
         ("wire-left", left, center, 1, True), ("wire-joints", left, limb_center, 0.78, True),
     ):
+        if args.view and name not in args.view:
+            continue
         camera.location = target + direction.normalized() * size * 3
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
         camera.data.ortho_scale = scale * zoom

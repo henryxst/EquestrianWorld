@@ -1,0 +1,23 @@
+{
+  "source_sha256": "953b7f446e1f26f989813eca0f072524da29e848eecd3b0256cd8d964149e9c8",
+  "candidate_sha256": "b420f3d145e2fc1e910d8f305649233ff2fc903633cc208330fd63a8a47696cb",
+  "authority": "visual_review_pending",
+  "blender": "4.3.2",
+  "source_vertices": 6644,
+  "source_faces": 6350,
+  "paint": {
+    "atlas": [
+      1024,
+      1024
+    ],
+    "painted_texels": 588098,
+    "mane_texels": 44210,
+    "eye_texels": 326
+  },
+  "reimport": {
+    "positions_uv_and_winding_preserved": true,
+    "precision_decimals": 6,
+    "vertices": 6648,
+    "triangles": 6350
+  }
+}
