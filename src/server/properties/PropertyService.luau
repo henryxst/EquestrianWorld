@@ -13,7 +13,7 @@ local PropertyManagement = require(script.Parent.PropertyManagement)
 local Sports = require(script.Parent.Parent.competitions.CompetitionProjections)
 
 return PropertyManagement.new({
-	now = os.time,
+	now = function(): number return os.time() end,
 	capacity = Capacity,
 	horseIds = function(owner: number): { string }
 		local result: { string } = {}

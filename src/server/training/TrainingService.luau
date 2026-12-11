@@ -9,7 +9,7 @@ local HorseTraining = require(script.Parent.HorseTraining)
 local saddleSavings: { [string]: number? } = { sela_trilha = 1, sela_marchador = 2 }
 
 return HorseTraining.new({
-	now = os.time,
+	now = function(): number return os.time() end,
 	get = HorseRegistryService.get,
 	historicalOwner = function(owner: number, id: string): boolean
 		return HorseRegistryService.historical(owner, id) ~= nil

@@ -12,7 +12,7 @@ local Breeding = require(script.Parent.Breeding)
 local random = Random.new()
 
 return Breeding.new({
-	now = os.time,
+	now = function(): number return os.time() end,
 	random = function(): number return random:NextNumber() end,
 	generateId = function(): string return HttpService:GenerateGUID(false) end,
 	get = HorseRegistryService.get,

@@ -45,7 +45,7 @@ local horseMarket = HorseMarket.new({
 })
 
 return Economy.new({
-	now = os.time,
+	now = function(): number return os.time() end,
 	item = function(id: string)
 		local item = Items.get(id)
 		return if item then { tradable = item.tradable, individual = item.equipment ~= nil or item.maxDurability ~= nil,

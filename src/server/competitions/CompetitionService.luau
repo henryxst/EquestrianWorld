@@ -21,7 +21,7 @@ type Config = {
 
 local function new(config: Config)
 	local competition = Competitions.new({
-		now = os.time,
+		now = function(): number return os.time() end,
 		organizer = config.organizer,
 		region = function(id: string): boolean return Regions.get(id) ~= nil end,
 		breed = function(id: string): boolean return Breeds.get(id) ~= nil end,
