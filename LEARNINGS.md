@@ -1,5 +1,11 @@
 # Aprendizados verificados
 
+## Fase 18 · Aprendizados verificados
+
+- O mesmo lease que evita sobrescrita permite transferir o agregado, mas não sustenta mercados e regiões atuando simultaneamente com a estratégia atual. A simulação exercitou entrega, fencing, retorno e recuperação.
+- O preço decidido no mesmo domínio que grava a escritura manteve um único débito na disputa, sem usar uma transação fictícia entre chaves DataStore.
+- A referência Roblox atual recomenda um GUID em `ReservedServerId`. O bilhete autoritativo continua no agregado, independentemente dos metadados de teletransporte. [Arquitetura](docs/multi-place-architecture.md)
+
 ## Fase 17 · Aprendizados verificados
 
 - Inspecionar a rede no plano e testar coordenadas de cruzamento encontrou caminhos que terminavam em cercas ou passavam sobre a base de uma construção. A suíte agora valida toda a cadeia, incluindo as passagens da pista e da pastagem.

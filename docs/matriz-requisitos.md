@@ -1,5 +1,9 @@
 # Matriz de requisitos da Etapa 15
 
+## Incremento da Fase 18
+
+A [matriz do universo e da experiência](fase18-multiplace-premium.md#matriz-de-estado) distingue entrega implementada, evidência remota e bloqueios físicos.
+
 ## Incremento da Fase 16
 
 A [matriz de 22 funcionalidades do Vale](fase16-mundo.md#matriz-das-22-funcionalidades) acompanha adaptadores físicos e distingue execução remota, implementação e bloqueios de Studio. As linhas abaixo registram o estado da fundação.

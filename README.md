@@ -1,5 +1,9 @@
 # Equestrian World
 
+## Fase 18 · Universo e propriedades
+
+Projetos separados para o Vale e o Centro Comercial, com estrutura para cinco destinos futuros. A montagem de cada cenário ocorre em Play. [Relatório, artefatos e roteiro](docs/fase18-multiplace-premium.md)
+
 ## Evolução visual do Vale · Fase 17
 
 A versão de revisão inclui serras, várzea, trilhas, vegetação variada, construções rurais e perfis gráficos. Aprovada em testes remotos e ainda pendente de experiência física no Studio. [Relatório técnico](docs/fase17-vale.md) · [Planta e relatório visual](docs/fase17-visual.md)

@@ -1,5 +1,9 @@
 # Riscos, modelo de ameaças e pendências de produção
 
+## Revisão da Fase 18
+
+O maior risco é a arquitetura de um gravador durável, que serializa a mudança entre Places. Teletransporte real, abertura em Studio e métricas mobile seguem pendentes. [Modelo de segurança e fila de riscos](fase18-validacao.md)
+
 ## Revisão da Fase 17
 
 O teste físico em Studio permanece a prioridade para os canais de terreno, travessia, portas, impactos em aparelhos móveis e restauração de lotes. O orçamento de geração gera aviso e exposição de métricas, sem equivalência com FPS medido. Captura espacial e efeitos sonoros continuam atrás de restrições próprias. [Riscos e roteiro](fase17-vale.md#integração-e-riscos)
