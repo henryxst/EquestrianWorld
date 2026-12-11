@@ -37,7 +37,7 @@ type Event = {
 	definition: Definition, entries: { [number]: Entry }, began: number?, evaluated: number?,
 	finished: number?, cancelled: number?, scores: { [number]: Score }, exclusions: { [number]: string }, at: number,
 }
-type Standing = {
+export type Standing = {
 	read owner: number, read horse: string, read score: Score, read place: number?,
 	read award: number, read points: number, read recognition: string?,
 }
@@ -416,7 +416,7 @@ local function new(deps: Dependencies)
 		local e = event(id)
 		return { definition = e.definition, state = phase(e, now()), entrants = #active(e),
 			startedAt = e.began, resultAt = e.finished, cancelledAt = e.cancelled,
-			results = if e.finished then ordered(e) else {} }
+			results = if e.finished then ordered(e) else ({} :: { Standing }) }
 	end
 
 	type View = typeof(view(""))

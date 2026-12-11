@@ -51,7 +51,7 @@ local function restoreSelection(root: Instance, previous: string?, fallback: boo
 	end
 end
 
-local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
+local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscribe: (((() -> ()) -> ()))?)
 	local controller = Controller.new(adapter, function() return HttpService:GenerateGUID(false) end)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EquestrianInterface"
@@ -122,8 +122,9 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
 	local function renderHud(state: State, compact: boolean)
 		local data = state.hud
 		local mount = if data then data.mount else nil
+		local temporary = data and data.storage == "memory"
 		local key = if data then table.concat({data.player, data.name or "", tostring(data.balance), tostring(data.energy),
-			tostring(data.health), tostring(data.trust), data.interaction or "", data.activity or "", tostring(compact),
+			tostring(data.health), tostring(data.trust), data.interaction or "", data.activity or "", tostring(compact), tostring(temporary),
 			if mount then string.format("%s:%s:%s:%s", mount.horse, mount.gait or "", tostring(mount.speed),
 				tostring(mount.canDismount) .. ":" .. tostring(mount.energy)) else ""}, ":")
 			else "escolher"
@@ -138,7 +139,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
 		local bound = Instance.new("UISizeConstraint")
 		bound.MaxSize = Vector2.new(if compact then 265 else 285, 600)
 		bound.Parent = hud
-		Components.label(hud, (if state.mode == "demo" then "DEMONSTRAÇÃO · " else "") .. (data and data.player or "Equestrian World"), 12, Theme.cream, Theme.strong)
+		Components.label(hud, (if state.mode == "demo" then "DEMONSTRAÇÃO · " elseif temporary then "Sessão temporária · " else "") .. (data and data.player or "Equestrian World"), 12, Theme.cream, Theme.strong)
 		Components.label(hud, Model.currency(if data then data.balance else nil), 17, Theme.onDark, Theme.strong)
 		if data and data.name then
 			Components.label(hud, data.name, 23, Theme.onDark, Theme.display)
@@ -157,7 +158,8 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
 	end
 
 	local function renderNavigation(state: State, compact: boolean, gutter: number, sidebarWidth: number)
-		local key = state.query.route .. ":" .. tostring(compact) .. ":" .. tostring(state.started) .. ":" .. state.mode
+		local environment = if state.hud then state.hud.storage else nil
+		local key = state.query.route .. ":" .. tostring(compact) .. ":" .. tostring(state.started) .. ":" .. state.mode .. ":" .. (environment or "")
 		if key == lastNav then return end
 		lastNav = key
 		local oldFocus = currentSelection(shell)
@@ -197,7 +199,9 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
 		local marker = Components.surface(top, "MarcadorModo", Theme.terracotta, 2)
 		marker.Position = UDim2.fromOffset(gutter, 18)
 		marker.Size = UDim2.fromOffset(4, 15)
-		local tag = Components.label(top, if state.mode == "demo" then "Demonstração · dados de exemplo" else "Sessão conectada", 13,
+		local tag = Components.label(top, if state.mode == "demo" then "Demonstração · dados de exemplo"
+			elseif environment == "memory" then "Sessão temporária · armazenamento em memória"
+			elseif environment == "test" then "Sessão conectada · DataStore de teste" else "Sessão conectada", 13,
 			Theme.wood, Theme.strong, false)
 		tag.Position = UDim2.fromOffset(gutter + 12, 15)
 		tag.Size = UDim2.new(1, -gutter - 130, 0, 22)
@@ -589,6 +593,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter)
 	modal.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
 	modal.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
 	local unobserve = controller.observe(render)
+	if subscribe then subscribe(controller.refresh) end
 	bind(gui:GetPropertyChangedSignal("AbsoluteSize"), render)
 	bind(UserInputService.LastInputTypeChanged, function()
 		if not useGamepad() then return end

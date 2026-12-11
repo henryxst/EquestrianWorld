@@ -38,6 +38,11 @@ local MESSAGES: { [string]: string } = {
 	not_owner = "Você não tem permissão para usar este cavalo.", blocked = "O servidor recusou a ação.",
 	demo = "O modo demonstração não altera dados do jogo.", done = "Ação confirmada.",
 	unknown_result = "A confirmação não chegou. Consulte novamente usando a mesma solicitação.",
+	awaiting_save = "Ação registrada nesta sessão. Salvamento pendente.",
+	rate_limited = "Aguarde antes de enviar outra solicitação.",
+	profile_loading = "O perfil ainda está sendo carregado ou salvo.",
+	profile_locked = "O mundo já tem uma sessão de escrita. Aguarde a liberação para tentar novamente.",
+	profile_failed = "O perfil não pôde ser carregado com segurança. O progresso salvo foi preservado.",
 	purchase = "Compra concluída.", sale = "Venda concluída.", birth = "Nascimento registrado no haras.",
 	training_complete = "Sessão de treinamento concluída.", health = "Há um cavalo que precisa de cuidado.",
 	competition = "Confira a atualização da competição.", award = "Premiação recebida.",
@@ -204,7 +209,7 @@ local function new(adapter: Adapter, nextId: () -> string)
 				retry = sent
 				notify("unknown_result", "warning")
 			elseif result.ok then
-				notify("done", "success")
+				notify(if result.pending == true then "awaiting_save" else "done", if result.pending == true then "warning" else "success")
 			else
 				local code = result.code
 				notify(if type(code) == "string" and MESSAGES[code] then code else "blocked", "error")

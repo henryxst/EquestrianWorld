@@ -23,7 +23,7 @@ type Encounter = {
 	read fear: number?, read trust: number?, read progress: number?, read lease: number?,
 	read canObserve: boolean, read canApproach: boolean, read canCancel: boolean, read requirement: string?,
 }
-type Event = {
+export type Event = {
 	read id: string, read name: string, read discipline: string, read category: string, read phase: string,
 	read fee: number, read enrolled: number, read maximum: number, read starts: number, read requirement: string?,
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
@@ -33,6 +33,9 @@ type Options = {
 	read eventsFor: ((number, string?) -> { Event })?,
 	read sportsForHorse: ((number, string) -> { Field })?,
 	read championshipsFor: ((number) -> { Card })?,
+	read revisionFor: ((number) -> number?)?,
+	read storage: ("memory" | "test")?,
+	read allowsAction: ((number, Action) -> boolean)?,
 }
 
 local LABELS: { [string]: string } = {
@@ -334,6 +337,10 @@ local function breeding(owner: number, horse: Horse): Dataset
 	end
 	local cards: { Card } = { { id = id, title = "Histórico reprodutivo", fields = historyFields,
 		subtitle = "Previsões de parto e resultados hereditários são estimativas." } }
+	local latest = history[#history]
+	if cycle.phase == "due" and latest and latest.pregnancyId then
+		cards[1].actions = { action("register_birth", id, "Registrar nascimento", latest.pregnancyId, nil, "Registrar o nascimento previsto?") }
+	end
 	for _, candidate in ipairs(Registry.list(owner)) do
 		if candidate.profile.sex == "stallion" then
 			local ok = pcall(Breeding.eligibility, owner, candidate.id, id)
@@ -356,7 +363,10 @@ local function training(owner: number, horse: Horse): Dataset
 		local active = trained.active
 		table.insert(cards, { id = active.id, title = word(active.activity), subtitle = "Sessão ativa",
 			fields = { field("Intensidade", active.intensity), field("Término previsto", date(active.dueAt)) },
-			actions = { action("cancel_training", horse.id, "Cancelar sessão", active.id, nil, "Cancelar a sessão atual?") } })
+			actions = if os.time() >= active.dueAt then {
+				action("finish_training", horse.id, "Concluir sessão", active.id),
+				action("cancel_training", horse.id, "Cancelar sessão", active.id, nil, "Cancelar a sessão atual?"),
+			} else { action("cancel_training", horse.id, "Cancelar sessão", active.id, nil, "Cancelar a sessão atual?") } })
 	end
 	local history: { Field } = {}
 	for index = #trained.history, 1, -1 do
@@ -488,7 +498,9 @@ local function new(options: Options?)
 		elseif screen == "exploration" then data = exploration(owner, request.subject, config)
 		elseif screen == "competitions" then data = competitions(owner, horse, config)
 		elseif screen == "mount" then data = unavailable("Montaria física, velocidade e comandos ainda não estão conectados.") end
-		data.hud = hud(actor, request.active)
+		local indicators = hud(actor, request.active)
+		indicators.storage = config.storage
+		data.hud = indicators
 		return data
 	end
 
@@ -496,7 +508,26 @@ local function new(options: Options?)
 		read = function(player: Player, request: unknown): (Model.View?, string?)
 			revision += 1
 			local ok, result = pcall(function()
-				return Model.authorizedRead({ userId = player.UserId, displayName = player.DisplayName }, request, dataset, revision)
+				local result = Model.authorizedRead({ userId = player.UserId, displayName = player.DisplayName }, request, dataset, revision)
+				local expected = if config.revisionFor then config.revisionFor(player.UserId) else nil
+				if expected and config.allowsAction then
+					local prepared: { Card } = {}
+					for _, source in ipairs(result.cards) do
+						local row = table.clone(source)
+						local actions: { Action } = {}
+						for _, entry in ipairs(source.actions or {}) do
+							local command = table.clone(entry)
+							if config.allowsAction(player.UserId, command) then
+								command.version, command.blocked = expected, nil
+							end
+							table.insert(actions, command)
+						end
+						row.actions = actions
+						table.insert(prepared, row)
+					end
+					result.cards = prepared
+				end
+				return result
 			end)
 			if not ok then return nil, "load_failed" end
 			return result, nil
