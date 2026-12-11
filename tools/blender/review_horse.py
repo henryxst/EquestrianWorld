@@ -34,11 +34,18 @@ def main():
     parser.add_argument("--front", choices=["+Y", "-Y", "+X", "-X"], required=True, help="Facing in Blender after glTF import")
     parser.add_argument("--withers", nargs=3, type=float, metavar=("X", "Y", "Z"))
     parser.add_argument("--ortho-scale", type=float, help="Fixed frame scale for comparisons in common units")
+    parser.add_argument("--samples", type=int, default=10, help="Cycles samples per pixel")
+    parser.add_argument("--head-center", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                        help="Fixed head camera target for before/after comparisons")
     parser.add_argument("--skip-renders", action="store_true")
     parser.add_argument("--check-fbx", action="store_true", help="Technical geometry and material-slot round trip")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if args.check_fbx and not args.skip_renders:
         parser.error("--check-fbx requires --skip-renders")
+    if not 1 <= args.samples <= 256:
+        parser.error("--samples must be between 1 and 256")
+    if args.head_center and not all(math.isfinite(value) for value in args.head_center):
+        parser.error("--head-center must be finite")
     path = args.asset.resolve(strict=True)
     args.output.mkdir(parents=True, exist_ok=True)
     metadata = glb_metadata(path)
@@ -104,7 +111,7 @@ def main():
 
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 10
+    scene.cycles.samples = args.samples
     scene.cycles.use_denoising = False
     scene.render.resolution_x = 900
     scene.render.resolution_y = 650
@@ -150,7 +157,7 @@ def main():
     min_front = min(v.dot(forward) for v in points)
     head = [v for v in points if v.dot(forward) > max_front - (max_front - min_front) * 0.30
             and v.z > ground + (hi[2] - ground) * 0.57]
-    head_center = midpoint(head) if head else center
+    head_center = Vector(args.head_center) if args.head_center else (midpoint(head) if head else center)
     limb_center = center.copy()
     limb_center.z = ground + (hi[2] - ground) * 0.30
     for name, direction, target, zoom, topology in (

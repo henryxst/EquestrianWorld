@@ -1,0 +1,35 @@
+{
+  "blender": "4.3.2",
+  "review_only": true,
+  "grade": "pending_visual_review",
+  "source_sha256": {
+    "aurora-v2-thrixel.glb": "5a12a5d591cce3b3326906922e95dcd60d954f490801a65347113612c211f940",
+    "bay-mangalarga-mare-detailed.glb": "bc8ac7b6378a4c48dee77f095173ab37defe7458cbde6336877457cb8bcfafe1"
+  },
+  "geometry": {
+    "donor_components_welded": [
+      3197,
+      6,
+      6
+    ],
+    "boundary_edges_after_cleanup": 138,
+    "nonmanifold_edges_after_cleanup": 209
+  },
+  "surface_transfer": {
+    "v2_surface_samples": 18,
+    "max_v2_rump_delta_in_source_units": 0.011596967394672848
+  },
+  "paint": {
+    "covered_uv_texels": 601473,
+    "resolution": [
+      1024,
+      1024
+    ],
+    "color_and_roughness": [
+      "Aurora_BaseColor",
+      "Aurora_Roughness"
+    ]
+  },
+  "units": "normalized source units, not a withers measurement",
+  "front_in_blender": "-Y"
+}

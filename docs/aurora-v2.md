@@ -2,6 +2,8 @@
 
 **Decisão proposta ao supervisor.** Rejeitar a escultura V2 como base da Aurora. Ela preservou o cavaleiro e os arreios da fotografia e está em movimento. A V1 continua a referência disponível para corrigir a cabeça, o pescoço, a crina e a cauda. Nenhum asset foi habilitado para o jogo.
 
+A [revisão local sem arreios](aurora-revisao.md) registra a candidata posterior à V2 original e suas pranchas.
+
 ## Ficha experimental
 
 Égua adulta Mangalarga Marchador, castanha de extremidades pretas, crina preta longa e cauda preta longa. A meta de arte é **1,60 m na cernelha**. O padrão oficial consultado traz 1,46 m como altura ideal e 1,54 m como máxima de registro definitivo para fêmeas. A meta da personagem é uma escolha de design e não descreve conformidade fenotípica oficial. Peso, pedigree e marcas definitivas permanecem em aberto. [Padrão da raça ABCCMM](http://leia.abccmm.org.br/portal/regulamentos/padraodaraca.pdf)

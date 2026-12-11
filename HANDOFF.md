@@ -12,6 +12,8 @@ A auditoria corrigiu fechamento de sessão durante ações ou concessão, preser
 
 A [revisão experimental da Aurora V2](docs/aurora-v2.md) inspecionou os GLBs e a exportação técnica no Blender. A tentativa incluiu cavaleiro e arreios na malha. Preservar a V1 como base para correções localizadas, aguardar revisão da anatomia e confirmar o custo total antes de qualquer tentativa futura no Thrixel.
 
+A [revisão local sem arreios](docs/aurora-revisao.md) usa a V1 como doadora e ajusta uma faixa limpa da garupa pela superfície da V2. Olhos, pálpebras, focinho, pescoço, cauda e atlas têm correções para aprovação antes de rigging. Nenhum Cube usado.
+
 ## Registro de testes da Etapa 15
 
 - 317 testes aprovados em 13 suítes. Foram reexecutados os 311 anteriores, adicionados seis casos e ampliadas duas simulações no teste integral.

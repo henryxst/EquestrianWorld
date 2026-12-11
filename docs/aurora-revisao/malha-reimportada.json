@@ -1,0 +1,102 @@
+{
+  "blender": "4.3.2",
+  "unit_system": "METRIC",
+  "scale_length": 1.0,
+  "fps": 24.0,
+  "meshes": {
+    "Aurora_Revisao_Sem_Arreios": {
+      "vertices": 6515,
+      "triangles": 6411,
+      "degenerate_triangles": 7,
+      "coincident_vertices": 3318,
+      "dimensions": [
+        0.24908411502838135,
+        1.0129897594451904,
+        0.8289655447006226
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": [
+        "Aurora • castanha naturalista"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "missing_material_faces": 0,
+      "rig": null,
+      "unweighted": 0,
+      "over_limit": 0,
+      "non_normalized": 0,
+      "other_weight_entries": 0
+    }
+  },
+  "rigs": {},
+  "attachments": {},
+  "textures": {
+    "Aurora_BaseColor": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    },
+    "Aurora_Roughness": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    }
+  },
+  "actions": {},
+  "file": "Aurora_Revisao.glb",
+  "sha256": "c89082182aa372555821055c653caa0161e4c930ef83a34485a24e395cbd8cf2",
+  "blender_bounds": [
+    [
+      -0.12454205751419067,
+      -0.5014948844909668,
+      0.0
+    ],
+    [
+      0.12454205751419067,
+      0.5114948749542236,
+      0.8289655447006226
+    ]
+  ],
+  "blender_front_user_verified": "-Y",
+  "glb_up": "+Y",
+  "glb_counts": {
+    "meshes": 1,
+    "materials": 1,
+    "images": 2,
+    "skins": 0,
+    "animations": 0
+  },
+  "images_in_blender": [
+    {
+      "name": "Aurora_BaseColor",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "Aurora_Roughness",
+      "pixels": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "withers_point": null,
+  "ground_z_bounds_only": 0.0,
+  "withers_height_in_input_units": null,
+  "orientation_basis": "Front supplied by reviewer; bounding box base is a ground estimate."
+}
