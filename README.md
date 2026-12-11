@@ -14,9 +14,9 @@ A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de se
 | `docs` | Especificação e continuidade da produção |
 | `tests` | Suíte Luau executada fora do place |
 
-## Estado da versão auditada
+## Fundação remota v0.1.0
 
-A Etapa 15 valida a lógica remota, o build e o ensaio FBX sintético. O roteiro do Windows leva ao primeiro teste em memória no Roblox Studio. O modelo e a montaria física da Aurora aguardam produção e validação. [Auditoria geral](docs/auditoria-geral.md) · [Primeira execução no Windows](docs/primeira-execucao.md)
+As 15 etapas foram consolidadas em `main`. A integração dos sistemas e documentação auditados termina no commit `8bac576ad3698275175c3eaecf1e31aa6a78d3f4`. A tag `v0.1.0-remote-foundation` identifica o commit final do pacote. A validação remota aprovou 317 testes, cinco simulações, o build Rojo e o ensaio FBX sintético. O roteiro do Windows leva ao primeiro teste em memória no Roblox Studio. O modelo e a montaria física da Aurora aguardam produção e validação. [Auditoria geral](docs/auditoria-geral.md) · [Primeira execução no Windows](docs/primeira-execucao.md)
 
 ## Testar lógica pura
 
