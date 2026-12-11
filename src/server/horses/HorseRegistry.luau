@@ -35,11 +35,19 @@ export type HorseState = {
 	read trust: number,
 }
 
+export type CaptureOrigin = {
+	read id: string,
+	read region: string,
+	read acquiredAt: number,
+	read originalOwner: number,
+}
+
 export type Horse = {
 	read id: string,
 	read ownerUserId: number,
 	read createdAt: number,
 	read birthId: string?,
+	read captureOrigin: CaptureOrigin?,
 	read pastOwners: { number }?,
 	read lastTrade: string?,
 	read profile: HorseProfile,
@@ -61,6 +69,8 @@ export type Registry = {
 	read create: (ownerUserId: number, profile: HorseProfile) -> Horse,
 	read createFoal: (number, string, HorseProfile) -> Horse,
 	read getBirth: (number, string) -> Horse?,
+	read getCapture: (string) -> Horse?,
+	read createCaptured: (number, CaptureOrigin, HorseProfile, CareVitals) -> Horse,
 	read get: (ownerUserId: number, horseId: string) -> Horse?,
 	read list: (ownerUserId: number) -> { Horse },
 	read find: (string) -> Horse?,
@@ -181,6 +191,17 @@ local function makeState(vitals: Object, experience: number, trainingReward: num
 	})
 end
 
+local function parseCapture(value: unknown, createdAt: number): CaptureOrigin?
+	if value == nil then return nil end
+	local raw = object(value, "captureOrigin")
+	return table.freeze({
+		id = identifier(raw.id, "captureId"),
+		region = identifier(raw.region, "captureRegion"),
+		acquiredAt = integer(raw.acquiredAt, 0, createdAt, "acquiredAt"),
+		originalOwner = integer(raw.originalOwner, 1, MAX_SAFE_INTEGER, "originalOwner"),
+	})
+end
+
 local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 	local input = object(value, "horse")
 	local id = identifier(input.id, "id")
@@ -200,13 +221,19 @@ local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 		assert(#history > 0, "histórico de transferência vazio")
 		pastOwners = table.freeze(history)
 	end
+	local capture = parseCapture(input.captureOrigin, createdAt)
+	local birthId = optionalIdentifier(input.birthId, "birthId")
+	assert(not capture or (not birthId and (capture.originalOwner == owner
+		or (pastOwners ~= nil and table.find(pastOwners, capture.originalOwner) ~= nil))),
+		"proveniência da captura inconsistente")
 	local lastTrade = optionalIdentifier(input.lastTrade, "lastTrade")
 	assert((pastOwners ~= nil) == (lastTrade ~= nil), "proveniência de transferência inconsistente")
 	return table.freeze({
 		id = id,
 		ownerUserId = owner,
 		createdAt = createdAt,
-		birthId = optionalIdentifier(input.birthId, "birthId"),
+		birthId = birthId,
+		captureOrigin = capture,
 		pastOwners = pastOwners,
 		lastTrade = lastTrade,
 		profile = parseProfile(input.profile, createdAt, id, hasBreed),
@@ -228,6 +255,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 	local hasBreed = dependencies.hasBreed
 	local byId: { [string]: Horse? } = {}
 	local byBirthId: { [string]: string? } = {}
+	local byCaptureId: { [string]: string? } = {}
 
 	local function insert(horse: Horse)
 		assert(byId[horse.id] == nil, "id de cavalo duplicado")
@@ -236,6 +264,11 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			assert(byBirthId[birthId] == nil, "birthId de cavalo duplicado")
 			assert(horse.profile.sireId and horse.profile.damId, "nascimento sem progenitores")
 			byBirthId[birthId] = horse.id
+		end
+		local capture = horse.captureOrigin
+		if capture then
+			assert(byCaptureId[capture.id] == nil, "captureId duplicado")
+			byCaptureId[capture.id] = horse.id
 		end
 		byId[horse.id] = horse
 	end
@@ -248,14 +281,18 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		end
 	end
 
-	local function register(ownerUserId: number, profile: HorseProfile, birthId: string?): Horse
+	local function register(
+		ownerUserId: number, profile: HorseProfile, birthId: string?, capture: CaptureOrigin?, vitals: CareVitals?
+	): Horse
 		local horse = parseHorse({
 			id = generateId(),
 			ownerUserId = ownerUserId,
 			createdAt = now(),
 			birthId = birthId,
+			captureOrigin = capture,
 			profile = profile,
-			state = { health = 100, energy = 100, experience = 0, trust = 0 },
+			state = { health = if vitals then vitals.health else 100, energy = if vitals then vitals.energy else 100,
+				experience = 0, trust = if vitals then vitals.trust else 0 },
 		}, hasBreed)
 		if birthId then
 			local pending: { string } = {
@@ -289,7 +326,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 	end
 
 	local function create(ownerUserId: number, profile: HorseProfile): Horse
-		return register(ownerUserId, profile, nil)
+		return register(ownerUserId, profile, nil, nil, nil)
 	end
 
 	local function getBirth(ownerUserId: number, birthId: string): Horse?
@@ -311,7 +348,26 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		local dam = assert(get(ownerUserId, assert(profile.damId, "nascimento sem mãe")), "mãe fora do plantel")
 		assert(sire.profile.sex == "stallion" and dam.profile.sex == "mare", "sexos dos progenitores incompatíveis")
 		assert(profile.bornAt > sire.profile.bornAt and profile.bornAt > dam.profile.bornAt, "idade do potro incompatível")
-		return register(ownerUserId, profile, birthId)
+		return register(ownerUserId, profile, birthId, nil, nil)
+	end
+
+	local function getCapture(id: string): Horse?
+		local horseId = byCaptureId[identifier(id, "captureId")]
+		return if horseId then byId[horseId] else nil
+	end
+
+	local function createCaptured(owner: number, origin: CaptureOrigin, profile: HorseProfile, vitals: CareVitals): Horse
+		integer(owner, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		assert(origin.originalOwner == owner, "proprietário da captura incompatível")
+		local previous = getCapture(origin.id)
+		if previous then
+			local saved = assert(previous.captureOrigin)
+			assert(saved.originalOwner == owner and saved.region == origin.region and saved.acquiredAt == origin.acquiredAt,
+				"captureId pertence a outra aquisição")
+			return previous
+		end
+		assert(profile.sireId == nil and profile.damId == nil, "captura sem pedigree registrado")
+		return register(owner, profile, nil, origin, vitals)
 	end
 
 	local function replaceState(horse: Horse, nextState: HorseState): Horse
@@ -320,6 +376,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			ownerUserId = horse.ownerUserId,
 			createdAt = horse.createdAt,
 			birthId = horse.birthId,
+			captureOrigin = horse.captureOrigin,
 			pastOwners = horse.pastOwners,
 			lastTrade = horse.lastTrade,
 			profile = horse.profile,
@@ -385,6 +442,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		end
 		local replacement: Horse = table.freeze({
 			id = id, ownerUserId = to, createdAt = horse.createdAt, birthId = horse.birthId,
+			captureOrigin = horse.captureOrigin,
 			profile = horse.profile, state = horse.state, pastOwners = table.freeze(history), lastTrade = tradeId,
 		})
 		return function()
@@ -416,6 +474,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 
 	return table.freeze({
 		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
+		createCaptured = createCaptured, getCapture = getCapture,
 		list = list, find = find, historical = historical, historicalBirth = historicalBirth, prepareTransfer = prepareTransfer,
 		snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
 	})

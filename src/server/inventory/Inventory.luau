@@ -45,6 +45,7 @@ export type Snapshot = {
 	ownerUserId: number,
 	capacity: number,
 	marketRevision: number?,
+	captureFood: { [string]: string }?,
 	stacks: { Stack },
 	individuals: { Individual },
 }
@@ -52,6 +53,8 @@ export type Snapshot = {
 export type Service = {
 	read hasInventory: (ownerUserId: number) -> boolean,
 	read marketRevision: (number) -> number,
+	read captureFoodReceipt: (number, string) -> string?,
+	read consumeCaptureFood: (number, string, string) -> (),
 	read exchange: (number?, number?, string, number, string?, number?, number?) -> { string },
 	read create: (ownerUserId: number, capacity: number) -> (),
 	read add: (ownerUserId: number, itemId: string, quantity: number) -> { string },
@@ -76,6 +79,7 @@ export type Service = {
 type Bag = {
 	capacity: number,
 	marketRevision: number,
+	captureFood: { [string]: string? },
 	stacks: { [string]: { number }? },
 	individuals: { [string]: Individual? },
 }
@@ -120,7 +124,7 @@ local function array(value: unknown, field: string): { unknown }
 end
 
 local function makeBag(capacity: unknown): Bag
-	return { capacity = integer(capacity, 1, MAX_CAPACITY, "capacity"), stacks = {}, individuals = {}, marketRevision = 0 }
+	return { capacity = integer(capacity, 1, MAX_CAPACITY, "capacity"), stacks = {}, individuals = {}, marketRevision = 0, captureFood = {} }
 end
 
 local function isIndividual(rules: ItemRules): boolean
@@ -327,6 +331,20 @@ local function new(dependencies: Dependencies): Service
 		bag.stacks[itemId] = removeStack(bag, itemId, quantity)
 	end
 
+	local function captureFoodReceipt(owner: number, receipt: string): string?
+		return bagFor(owner).captureFood[identifier(receipt, "feedReceipt")]
+	end
+
+	local function consumeCaptureFood(owner: number, itemId: string, receipt: string)
+		local previous = captureFoodReceipt(owner, receipt)
+		if previous then
+			assert(previous == itemId, "recibo de alimento incompatível")
+			return
+		end
+		remove(owner, itemId, 1)
+		bagFor(owner).captureFood[receipt] = itemId
+	end
+
 	local function removeIndividual(ownerUserId: number, instanceId: string)
 		local bag = bagFor(ownerUserId)
 		local item = assert(bag.individuals[identifier(instanceId, "instanceId")], "item individual não possuído")
@@ -509,6 +527,7 @@ local function new(dependencies: Dependencies): Service
 			ownerUserId = ownerUserId,
 			capacity = bag.capacity,
 			marketRevision = bag.marketRevision,
+			captureFood = table.clone(bag.captureFood) :: { [string]: string },
 			stacks = saved.stacks,
 			individuals = saved.individuals,
 		}
@@ -522,6 +541,13 @@ local function new(dependencies: Dependencies): Service
 		assert(saved.ownerUserId == ownerUserId, "snapshot de outro proprietário")
 		local bag = makeBag(saved.capacity)
 		bag.marketRevision = if saved.marketRevision == nil then 0 else integer(saved.marketRevision, 0, MAX_SAFE_INTEGER, "marketRevision")
+		if saved.captureFood ~= nil then
+			for receipt, itemId in pairs(object(saved.captureFood, "captureFood")) do
+				local item = identifier(itemId, "itemId")
+				assert(not isIndividual(rulesFor(item)), "recibo de alimento inválido")
+				bag.captureFood[identifier(receipt, "feedReceipt")] = item
+			end
+		end
 		local counts: { [string]: number? } = {}
 
 		local function addCount(itemId: string, amount: number, maxQuantity: number)
@@ -591,6 +617,7 @@ local function new(dependencies: Dependencies): Service
 		create = create,
 		hasInventory = hasInventory,
 		marketRevision = marketRevision, exchange = exchange,
+		captureFoodReceipt = captureFoodReceipt, consumeCaptureFood = consumeCaptureFood,
 		add = add,
 		remove = remove,
 		removeIndividual = removeIndividual,

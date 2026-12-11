@@ -49,6 +49,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 
 `Economy` reúne carteiras, recibos, loja, anúncios e confirmação bilateral em Luau puro. `MarketRules` concentra preços e avaliação. `HorseMarket` prepara mudanças de propriedade e genética depois das validações. `EconomyService` liga inventário, registro, reprodução, cuidados e treinamento. O journal confirma saldos e revisões de estoque e propriedade ao restaurar. [Contratos, parâmetros e simulação](economia-comercio.md)
 
+## Exploração, captura e domesticação
+
+`RegionCatalog` define populações fictícias e limites. `WildEncounters` determina geração, comportamento, acesso e reserva em Luau puro. `CaptureAcquisition` confirma o registro pelo identificador da captura e completa genética e cuidados. `CaptureService` conecta o inventário e o domínio a um adaptador confiável de acesso, presença e capacidade. [Contratos e simulações](exploracao-domesticacao.md)
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.
