@@ -1,6 +1,6 @@
 # Arquitetura Roblox
 
-O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Nesta fase ambos os pontos de entrada usam o módulo público `ProjectInfo` e emitem uma linha de diagnóstico no Studio.
+O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Os dois pontos de entrada usam o módulo público `ProjectInfo` e emitem uma linha de diagnóstico no Studio.
 
 | Camada | Responsabilidade |
 | --- | --- |
@@ -8,6 +8,26 @@ O Rojo mapeia três diretórios para os serviços declarados em [default.project
 | Cliente | Capturar intenções, operar câmera e UI, apresentar estados confirmados e sinalizar espera ou recusa. |
 | Compartilhada | Tipos, constantes públicas e funções puras que ambos os lados precisarem usar. |
 | Workspace | Mapa, colisão e entidades de jogo quando a primeira fatia for implementada. |
+
+## Núcleo de cavalos
+
+O registro em `src/server/horses/HorseRegistry.luau` combina validação de domínio e operações de aplicação em um único módulo Luau puro. O catálogo público em `src/shared/catalog/BreedCatalog.luau` tem um ID estável para o Mangalarga Marchador. O adaptador `HorseRegistryService` conecta o catálogo, o relógio e os GUIDs do Roblox ao registro em memória. A apresentação poderá consumir projeções do registro por meio de contratos de rede futuros. [Referência da ABCCMM](https://www.abccmm.org.br/principal)
+
+| Operação | Contrato |
+| --- | --- |
+| `create(ownerUserId, profile)` | Recebe dados de criação definidos por código servidor e retorna um registro com ID gerado e estado inicial. Erros de validação e colisões de ID interrompem a operação antes de gravar. |
+| `get(ownerUserId, horseId)` | Retorna o cavalo do proprietário informado ou `nil` quando o ID está ausente ou pertence a outro jogador. |
+| `list(ownerUserId)` | Retorna uma lista independente dos cavalos daquele proprietário, ordenada pelo ID. |
+| `snapshot()` | Emite `{schemaVersion = 1, horses = {...}}` em tabelas Luau serializáveis. Inclui todos os proprietários e destina-se a código servidor. |
+| `new(dependencies, snapshot?)` | Inicializa uma coleção em memória. Quando recebe dados salvos, valida a versão e cada registro antes de retornar a coleção. Versões desconhecidas, registros inválidos e IDs repetidos geram erro. |
+
+O registro contém um perfil com nome, raça, sexo de cadastro, nascimento, pelagem, marcações, dimensões, temperamento, atributos iniciais e IDs parentais opcionais. Ele guarda saúde, energia, experiência e confiança no estado. Timestamps são segundos Unix inteiros e o nascimento precisa ocorrer até a data de criação. Proprietários são IDs de usuário positivos no intervalo de inteiros seguros. Nome aceita UTF-8 válido com até 96 bytes. Os identificadores admitem letras ASCII, algarismos, hífen e sublinhado, com até 64 caracteres e início alfanumérico.
+
+Os parâmetros iniciais de altura (30 a 300 cm), peso (10 a 2.000 kg), atributos e escalas de estado (0 a 100, com experiência inteira não negativa) servem à validação técnica do jogo. As faixas de dimensões valem para o cadastro em geral. A linhagem permite progenitores opcionais e rejeita o próprio cavalo e a repetição do mesmo ID. Modelagem de crescimento, confirmação de parentesco e catálogo completo de pelagens, marcações e temperamentos ficam nas etapas seguintes.
+
+Criação e restauração copiam e congelam os registros e suas tabelas internas. O snapshot carrega valores em tabelas simples, sem metatables ou instâncias Roblox. A lista de registros do snapshot é independente e ordenada por ID. Mudanças incompatíveis precisam de migração explícita, inclusive se um ID de raça gravado deixar de ser reconhecido.
+
+Os pontos de entrada continuam com o diagnóstico de inicialização da fundação. Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o mesmo registro no servidor. Em uma integração futura, a identidade do solicitante virá do `Player` conhecido pelo servidor. A camada de rede deve enviar apenas a projeção autorizada para aquele jogador. Recursos visuais serão associados pelo ID estável do cavalo.
 
 ## Contratos propostos para a primeira fatia
 

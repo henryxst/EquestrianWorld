@@ -1,6 +1,8 @@
 # Continuidade da produção
 
-## Retomar o trabalho
+O [HANDOFF.md](../HANDOFF.md) descreve o estado do desenvolvimento remoto e os próximos passos. As verificações abaixo registram a base histórica da Fase 0.
+
+## Retomar o trabalho na Fase 0
 
 1. Ler [AGENTS.md](../AGENTS.md), [GDD](gdd.md), [arquitetura](arquitetura.md), [roadmap](roadmap.md) e o [plano da Aurora](aurora.md).
 2. Conferir `origin`, estado do checkout e branch de trabalho antes de editar. Abrir alterações por PR para `main`.

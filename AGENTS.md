@@ -7,6 +7,12 @@
 - Preserve a identidade do jogo. Priorize comportamento equino, exploração, doma, cuidado, criação com genética, administração de haras e cooperação. Use referências de gênero sem copiar modelos, mapas, personagens, interfaces, áudio, texto ou código de terceiros.
 - Use cavalos realistas na entrega visual. Protótipos técnicos de colisão ou escala podem usar formas simples e devem ficar identificados como temporários. Registre autoria, fonte, licença e permissão dos recursos usados no jogo.
 
+## Desenvolvimento remoto
+
+- Siga a sequência do [roadmap remoto](docs/roadmap.md) e atualize [HANDOFF.md](HANDOFF.md) com resultados e pendências a cada incremento.
+- Priorize módulos de domínio e aplicação executáveis em Luau puro. Coloque APIs Roblox nos adaptadores e trate execução e aprovação visual no Studio como etapas próprias.
+- Enquanto durar esta fase, o fluxo usa Codex Web e GitHub. Mantenha importação, animações publicadas e integração local com Blender e Studio como dependências futuras.
+
 ## Roblox e Luau
 
 - Use Luau e `--!strict` em novos scripts e módulos. Mantenha os pontos de entrada curtos, módulos com dependências explícitas e mudanças pequenas o suficiente para validar em Studio.
