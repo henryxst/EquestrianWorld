@@ -29,6 +29,10 @@ Criação e restauração copiam e congelam os registros e suas tabelas internas
 
 Os pontos de entrada continuam com o diagnóstico de inicialização da fundação. Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o mesmo registro no servidor. Em uma integração futura, a identidade do solicitante virá do `Player` conhecido pelo servidor. A camada de rede deve enviar apenas a projeção autorizada para aquele jogador. Recursos visuais serão associados pelo ID estável do cavalo.
 
+## Inventário e equipamentos
+
+`ItemCatalog` publica definições versionadas. `Inventory` concentra as operações de estoque, equipamento e restauração em Luau puro para que a alteração de slot e a devolução à bolsa ocorram juntas. `InventoryService` conecta os GUIDs do Roblox e consulta a propriedade e a raça pelo `HorseRegistryService`. Cada instância tem uma localização única, e slots equinos usam o ID lógico do cavalo. Consulte os [contratos de inventário e equipamentos](inventario-equipamentos.md) para a API, os limites, a versão do snapshot e os slots de integração visual.
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.
