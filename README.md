@@ -1,0 +1,37 @@
+# Equestrian World
+
+Jogo equestre original para Roblox Studio, desenvolvido em Luau. A proposta combina exploração de campo, doma gradual, montaria e cuidado de cavalos com criação, genética, administração de haras e multiplayer. LCS: Equestre e Wild Horse Islands são referências de gênero. O mundo, os cavalos, os sistemas, a interface e os recursos visuais terão desenvolvimento próprio.
+
+A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
+
+## Estrutura
+
+| Diretório | Destino |
+| --- | --- |
+| `src/server` | `ServerScriptService.EquestrianServer` |
+| `src/client` | `StarterPlayer.StarterPlayerScripts.EquestrianClient` |
+| `src/shared` | `ReplicatedStorage.EquestrianShared` |
+| `docs` | Especificação e continuidade da produção |
+
+## Executar localmente
+
+Use Rojo 7.7.1, a versão validada nesta fase. O build pode rodar em terminal. Para executar os scripts com APIs Roblox, abra o arquivo gerado no Roblox Studio.
+
+```sh
+mkdir -p build
+rojo build default.project.json -o build/EquestrianWorld.rbxlx
+```
+
+No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciado.` e `[Equestrian World] Cliente iniciado.` no **Output**. Para edição sincronizada, rode `rojo serve default.project.json` e conecte o plugin Rojo em um place local de teste.
+
+## Documentação
+
+- [GDD](docs/gdd.md)
+- [Arquitetura](docs/arquitetura.md)
+- [Direção artística](docs/direcao-artistica.md)
+- [Roadmap](docs/roadmap.md)
+- [Plano de produção da Aurora](docs/aurora.md)
+- [Continuidade e validação](docs/continuidade.md)
+- [Regras de contribuição e automação](AGENTS.md)
+
+O repositório oficial é [henryxst/EquestrianWorld](https://github.com/henryxst/EquestrianWorld). Trabalhe em branch de desenvolvimento e submeta alterações por pull request para `main`.
