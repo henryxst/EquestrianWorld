@@ -2,24 +2,24 @@
 
 ## Estado atual
 
-A Etapa 10 segue em `dev/haras-propriedades`, com base no commit `a538c12` de `dev/captura-domesticacao`. A Etapa 9 permanece como dependência da revisão incremental. [PR #8](https://github.com/henryxst/EquestrianWorld/pull/8)
+A Etapa 11 segue em `dev/competicoes-eventos`, com base no commit `70cab7b` de `dev/haras-propriedades`. A Etapa 10 permanece como base da revisão incremental. [PR #9](https://github.com/henryxst/EquestrianWorld/pull/9)
 
-A propriedade principal concentra expansão e construção com SEL, plantel, alocação, pastagem, estoque, manejo, treino, reprodução e consultas administrativas. A capacidade é compartilhada com mercado e captura. A restauração usa as intenções oficiais de gestação e captura e o journal de pagamentos. [Contratos, parâmetros e simulações](docs/haras-propriedades.md)
+O piloto admite marcha picada, marcha batida, exposição morfológica, enduro e três tambores. O catálogo também prepara prova funcional, salto, adestramento, corrida e evento especial. O serviço cobre inscrições, avaliação, campeonato, premiação, histórico e reputação. Consulte as fontes ABCCMM, FEI e NBHA, os critérios de jogo e o balanceamento. [Contratos e referências](docs/competicoes-eventos.md)
 
 ## Registro de testes
 
 | Verificação | Resultado |
 | --- | --- |
-| Luau CLI 0.749 · sete suítes anteriores | 157 regressões aprovadas e 0 reprovadas. |
-| Luau CLI 0.749 · `luau tests/PropertyManagement.test.luau` | 28 testes novos aprovados, total de 185. |
-| `luau --coverage` com as oito suítes | 476/481 linhas instrumentadas de PropertyManagement, 35/38 de PropertyCatalog, 51/53 de PlantelCapacity. |
-| `luau scripts/simulate-properties.luau` | Seis perfis e duas execuções idênticas. Simulações anteriores de treino, economia e captura também rodaram. |
-| `luau-analyze` e `luau-compile` | Análise dos módulos puros, testes e simulações aprovada. 45 arquivos Luau compilados, incluindo adaptadores Roblox. |
-| Rojo 7.7.1 · build e sourcemap | Cinco ModuleScripts de propriedades verificados em `ServerScriptService.EquestrianServer.properties`. Testes e simulações fora do place. |
+| Luau CLI 0.749 · oito suítes anteriores | 185 regressões aprovadas e 0 reprovadas. |
+| Luau CLI 0.749 · `luau tests/Competitions.test.luau` | 35 testes novos aprovados, total de 220. |
+| `luau --coverage` com as nove suítes | 539/553 linhas instrumentadas de Competitions, 105/105 de CompetitionCatalog e 9/9 de CompetitionProjections. |
+| Simulações | Sete perfis de competição, duas saídas idênticas e quatro simulações anteriores reexecutadas. |
+| `luau-analyze` e `luau-compile` | Análise estática dos módulos puros, testes e simulações aprovada. 52 arquivos Luau compilados, incluindo os adaptadores Roblox. |
+| Rojo 7.7.1 · build e sourcemap | Quatro ModuleScripts de competições confirmados em `ServerScriptService.EquestrianServer.competitions`. Simulações e testes fora do place. |
 | Links internos e diff Git | Verificados. |
 
-Testes com falha injetada mostraram que um débito confirmado pode sobreviver à falha de resposta. A obra passa a consultar e conferir seu recibo antes de publicar o resultado. Vincular a alocação à posse registrada evita restaurar o local antigo em caso de recompra. Restaurar reservas a partir de gestação e captura evita reativar uma tentativa cancelada a partir de um instantâneo desatualizado da propriedade. O nascimento foi confirmado com o plantel acima da capacidade.
+A saúde passou a ser conferida antes da partida e no encerramento. Um impedimento na partida permanece registrado mesmo se o cavalo se recuperar antes da avaliação. Testes com falhas reproduziram o pagamento parcial de um pódio, a falha após esforço e o reembolso de uma inscrição cujo snapshot ainda a mostrava ativa. A recuperação reutiliza recibos de carteira e de HorseCare. A venda conserva o histórico pelo ID do cavalo e invalida inscrições da posse anterior.
 
 ## Pendências e sequência
 
-A integração em memória foi validada pelo Luau CLI. A carga automática de perfil, a gravação coordenada entre serviços e DataStore dependem da camada de persistência. Não houve execução no Roblox Studio ou no Blender. Rede, painel visual, mapa, construção física e multiplayer ficam fora desta entrega. Após revisão, a próxima etapa é Competições. [Roadmap](docs/roadmap.md)
+A validação ocorreu com Luau CLI e montagem Rojo. A execução no Roblox Studio, sincronização multiplayer, DataStore, autenticação de remotes, habilidade do cavaleiro, cronometragem física e validação biomecânica dos apoios continuam pendentes. Depois da revisão desta entrega, a próxima etapa é Interfaces. [Roadmap](docs/roadmap.md)

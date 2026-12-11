@@ -57,6 +57,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 
 `PropertyManagement` controla terreno, instalações, alocações e permissões. `PropertyCatalog` define custos, requisitos e pontos lógicos. `CapacityService` compartilha vagas e reservas entre registro, reprodução, captura e mercado. O registro contabiliza cavalos, o inventário controla o depósito e a economia confirma investimentos por recibo. `PropertyService` integra as operações no servidor e a restauração recompõe as reservas pelas intenções de captura e gestação. [Contratos, balanceamento e simulações](haras-propriedades.md)
 
+## Competições, campeonatos e eventos
+
+`Competitions` mantém agenda, inscrição, estado, julgamento congelado e temporadas em Luau puro. `CompetitionCatalog` contém categorias, critérios e avaliações determinísticas. O adaptador `CompetitionService` lê registro, inventário, genética, reprodução, saúde e treinamento pelo servidor. Economy guarda os recibos de SEL e HorseCare guarda o recibo de esforço por prova e cavalo. `CompetitionProjections` publica reputação e valorização como consultas para os serviços de haras e mercado. [Contratos, regulamentos consultados e simulação](competicoes-eventos.md)
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.

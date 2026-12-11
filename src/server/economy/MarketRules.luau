@@ -26,12 +26,12 @@ end
 export type Valuation = {
 	breedId: string, stage: string, coatId: string, health: number, bodyCondition: number,
 	fitness: number, trust: number, experience: number, level: number, gait: number, specialty: number,
-	potential: number, knownAncestors: number, temperamentId: string, reproductive: boolean,
+	potential: number, knownAncestors: number, temperamentId: string, reproductive: boolean, competitionBonus: number?,
 }
 
 export type ValuationConfig = {
 	base: number, minimum: number, maximum: number,
-	breedBonus: { [string]: number }, stagePercent: { [string]: number }, cosmetics: { [string]: number },
+	competitionCap: number?, breedBonus: { [string]: number }, stagePercent: { [string]: number }, cosmetics: { [string]: number },
 }
 
 local defaults: ValuationConfig = {
@@ -52,7 +52,8 @@ local function estimate(v: Valuation, options: ValuationConfig?): number
 		+ math.clamp(v.fitness, 0, 100) + 15 * math.clamp(v.knownAncestors, 0, 6)
 	local other = (cfg.cosmetics[v.coatId] or 0) + (if v.temperamentId == "calmo" then 30 else 0)
 		+ (if v.reproductive then 70 else 0)
-	return math.clamp(math.floor((foundation + work + traits + other) * growth * welfare), cfg.minimum, cfg.maximum)
+	local sports = math.clamp(v.competitionBonus or 0, 0, cfg.competitionCap or 800)
+	return math.clamp(math.floor((foundation + work + traits + other + sports) * growth * welfare), cfg.minimum, cfg.maximum)
 end
 
 local function canSellCapture(acquiredAt: number, now: number, waitSeconds: number?): boolean

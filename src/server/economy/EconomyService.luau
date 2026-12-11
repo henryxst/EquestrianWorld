@@ -11,6 +11,7 @@ local Training = require(script.Parent.Parent.training.TrainingService)
 local Economy = require(script.Parent.Economy)
 local HorseMarket = require(script.Parent.HorseMarket)
 local Rules = require(script.Parent.MarketRules)
+local Sports = require(script.Parent.Parent.competitions.CompetitionProjections)
 
 local function maximum(values: { [string]: number }): number
 	local largest = 0
@@ -84,6 +85,7 @@ return Economy.new({
 			trust = horse.state.trust, experience = horse.state.experience, level = if trained then trained.progress.level else 1,
 			gait = if trained then maximum(trained.gait) else 0, specialty = if trained then maximum(trained.specialties) else 0,
 			potential = if p then (p.aptitude + p.endurance + p.speed + p.agility) / 4 else 50,
+			competitionBonus = Sports.valueBonus(id),
 			knownAncestors = known, temperamentId = horse.profile.temperamentId, reproductive = growth.canBreed,
 		})
 	end,
