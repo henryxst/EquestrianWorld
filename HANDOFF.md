@@ -1,5 +1,9 @@
 # Continuidade do desenvolvimento remoto
 
+## Fase 16 · Vale dos Marchadores
+
+A branch `dev/fase16-mundo-jogavel` parte da fundação consolidada. O place Rojo gera o cenário durante Play no Studio. A integração usa os domínios anteriores e o piloto em memória, com montaria provisória e captura experimental atrás de configuração. A validação remota aprovou 335 testes em 14 suítes, cinco simulações, Luau LSP, build e sourcemap Rojo e o fixture FBX sintético. A próxima revisão é a sessão física sequencial, seguida pelos testes de dois clientes e mobile. [Entrega e matriz](docs/fase16-mundo.md) · [Roteiro Windows](docs/teste-studio-fase16.md)
+
 ## Estado atual
 
 Os PRs #1–#14 foram integrados em `main` com commits de merge. A integração da árvore auditada termina em `8bac576ad3698275175c3eaecf1e31aa6a78d3f4`. A tag `v0.1.0-remote-foundation` é a referência do pacote final, incluindo este registro. A árvore de sistemas, testes e configurações permaneceu igual à versão auditada.

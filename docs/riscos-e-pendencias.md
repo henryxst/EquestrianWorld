@@ -1,5 +1,17 @@
 # Riscos, modelo de ameaças e pendências de produção
 
+## Incremento da Fase 16
+
+| Prioridade | Risco atual | Evidência exigida |
+| --- | --- | --- |
+| P1 | Colisão e sincronização de uma montaria cinemática provisória | Teste de ponte, queda, desmontagem, morte, respawn e dois clientes no roteiro do Studio |
+| P1 | Captura espacial e persistência Roblox | Captura QA em memória e ensaio separado em um place de teste autorizado |
+| P2 | O gerador pode falhar ao escrever voxels no ambiente local | Use o place limpo. Se houver falha, confirme marcador incompleto e reinicie Play |
+| P2 | Lotes e baias físicas têm limite por servidor | Teste capacidade, liberação de vagas e reconstrução do lote após reconexão |
+| P2 | Adaptação de câmera e HUD a telas e desempenho | Emulador e dispositivo representativo com captura de FPS, memória e tráfego |
+
+[Detalhes técnicos](fase16-mundo.md) · [Roteiro Studio](teste-studio-fase16.md)
+
 P0 indica perda de dados, duplicação grave, vulnerabilidade crítica ou falha de inicialização. P1 indica bloqueio de um sistema principal. P2 indica função parcial ou impacto recuperável. P3 indica documentação ou melhoria localizada. As classificações se referem a esta auditoria, com escopo remoto. [Auditoria e resultados](auditoria-geral.md)
 
 | Gravidade | Achado ou condição | Evidência e estado |

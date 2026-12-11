@@ -1,5 +1,9 @@
 # Matriz de requisitos da Etapa 15
 
+## Incremento da Fase 16
+
+A [matriz de 22 funcionalidades do Vale](fase16-mundo.md#matriz-das-22-funcionalidades) acompanha adaptadores físicos e distingue execução remota, implementação e bloqueios de Studio. As linhas abaixo registram o estado da fundação.
+
 A revisão usa o GDD, o roadmap, a arquitetura, a direção artística e os contratos versionados do projeto. A evidência de teste aqui é lógica, estática ou Blender headless conforme indicado. As referências da produção visual e a aceitação no Studio têm seus próprios portões. [GDD](gdd.md) · [Arquitetura](arquitetura.md) · [Direção artística](direcao-artistica.md) · [Roadmap](roadmap.md) · [Auditoria](auditoria-geral.md)
 
 | Requisito | Implementação e arquivo | Teste e evidência | Estado | Limitação ou pendência |

@@ -1,5 +1,11 @@
 # Aprendizados verificados
 
+## Fase 16 · Aprendizados verificados
+
+- Amostrar toda a base dos lotes e da pista detectou sobreposição do lago que passava no ponto central. As regressões agora percorrem as bases e a largura da ponte.
+- Os pontos das rotas são compartilhados por segmentos consecutivos. Congelar uma tabela duas vezes interrompe o módulo no Luau e hoje a construção evita a segunda chamada.
+- O contrato do piloto precisa tolerar identidades sintéticas do Studio sem enfraquecer o domínio de produção. A conversão reversível foi exercitada em Luau e é exclusiva da sessão em memória. [Evidências](docs/fase16-mundo.md)
+
 ## Etapa 14
 
 - O fixture em Blender 4.3.2 preservou os quadros 1–24 e a mesma rotação ao reimportar com `anim_offset=0`. No primeiro ensaio a ação foi deslocada, e comparar a deformação por quadro absoluto acusou divergência. Verificar intervalos de ações antes de comparar poses e deslocamento por quadro. O resultado vale para o preset e o teste descritos. [Pipeline 3D](docs/pipeline-3d.md)
