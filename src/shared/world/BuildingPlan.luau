@@ -7,6 +7,9 @@ local designs: { [string]: Design } = {
 	piso={label="Piso",x=4,y=.3,z=4,price=10}, lampiao={label="Lampião",x=1.4,y=4,z=1.4,price=18},
 	comedouro={label="Comedouro",x=3,y=1.5,z=2,price=14}, bebedouro={label="Bebedouro",x=3,y=1.5,z=2,price=14},
 	jardim={label="Jardineira",x=3,y=1.2,z=3,price=9},
+	casa={label="Sede rural",x=10,y=8,z=9,price=90}, galpao={label="Galpão",x=11,y=7,z=8,price=75},
+	porteira={label="Porteira",x=7,y=3,z=.6,price=18}, banco={label="Banco",x=4,y=2,z=1.5,price=14},
+	piso_pista={label="Piso de treino",x=10,y=.3,z=8,price=32}, enfermaria={label="Área de manejo",x=8,y=6,z=7,price=65},
 }
 for _, d in pairs(designs) do table.freeze(d) end
 

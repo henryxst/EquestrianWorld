@@ -1,0 +1,44 @@
+{
+  "name": "EquestrianWorld-wild",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "EquestrianShared": {
+        "$path": "../src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "EquestrianServer": {
+        "$path": "../src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "EquestrianClient": {
+          "$path": "../src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 96,
+        "StreamingTargetRadius": 256
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "EquestrianWorldId": {
+        "$className": "StringValue",
+        "$properties": {
+          "Value": "WORLD_WILD"
+        }
+      }
+    }
+  }
+}

@@ -18,9 +18,13 @@ local WorldSession = require(script.Parent.Parent.persistence.WorldSession)
 local Gateway = require(script.Parent.RemoteGateway)
 local Actions = require(script.Parent.PlayerActions)
 local PilotService = require(script.Parent.Parent.world.PilotService)
+local Universe = require(script.Parent.Parent.universe.UniverseService)
+local SharedUniverse=game:GetService("ReplicatedStorage").EquestrianShared.universe
+local TravelState = require(SharedUniverse.TravelState)
+local Places=require(SharedUniverse.WorldCatalog)
 local Visual = require(script.Parent.Parent.mount.VisualService)
 
-local function makeDriver(pilot: PilotService.Pilot?)
+local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Universe?)
 	local wild = Capture.new({
 		access = if pilot then pilot.access else function() return false end,
 		presence = if pilot then pilot.presence else function() return nil end,
@@ -52,6 +56,8 @@ local function makeDriver(pilot: PilotService.Pilot?)
 		end,
 		pilot = if pilot then pilot.profiles.snapshot else nil,
 		loadPilot = if pilot then pilot.profiles.restore else nil,
+		universe=if universe then universe.snapshot else nil,
+		loadUniverse=if universe then universe.restore else nil,
 		competitions = competitions.snapshot,
 		loadCompetitions = function(data: unknown) competitions.restore(data) end,
 	})
@@ -84,11 +90,19 @@ local function makeDriver(pilot: PilotService.Pilot?)
 	}, wild, competitions
 end
 
-local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?)
-	local driver, wild, competitions = makeDriver(pilot)
+local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?, universe: Universe.Universe?)
+	local driver, wild, competitions = makeDriver(pilot,universe)
 	local random = Random.new()
 	local visual = Visual.new(competitions.hasActiveEntrant)
-	local session = WorldSession.new(storage, driver, {
+	local function claim(systems:unknown?,at:number):boolean
+		if not universe or not universe.durable or systems==nil then return true end
+		if type(systems)~="table" then return false end
+		local world=(systems :: {[string]:unknown}).universe
+		if world==nil then return true end
+		if type(world)~="table" then return false end
+		return TravelState.allowsWriter((world :: {[string]:unknown}).travel,universe.world.id,at)
+	end
+	local session = WorldSession.new(storage, driver, {claim=claim,
 		key = "world_v1", session = HttpService:GenerateGUID(false),
 		server = if game.JobId ~= "" then game.JobId else HttpService:GenerateGUID(false),
 		leaseSeconds = 120, autosaveSeconds = 35, attempts = 4,
@@ -134,6 +148,8 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		pilot.sweepWild(keep)
 	end
 	local view = Interface.new({
+		universeRead=if universe then universe.read else nil,
+		locationFor=if universe then function(id) return assert(Places.get(universe.travel.horseAt(id))).name end else nil,
 		pilot = pilot ~= nil,
 		captureEnabled = pilot ~= nil and pilot.captureEnabled,
 		encounterFor = function(owner, id)
@@ -160,7 +176,7 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			return fields
 		end,
 		allowsAction = function(_owner, action)
-			if not Gateway.supports(action.kind,pilot~=nil,pilot~=nil and pilot.captureEnabled) then return false end
+			if not Gateway.supports(action.kind,pilot~=nil,pilot~=nil and pilot.captureEnabled,universe~=nil) then return false end
 			if action.kind == "train" then return action.reference ~= nil and (Actions.workOnGround(action.reference)
 				or (pilot ~= nil and pilot.mountedActivities[action.reference]==true)) end
 			return true
@@ -197,8 +213,18 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			return result
 		end,
 	})
-	local function apply(owner: number, request: { read kind: string, read target: string, read reference: string?, read requestId: string }): (boolean, string?)
+	local function apply(owner: number, request: Model.Intent): (boolean, string?)
 		local kind = request.kind
+		if Gateway.universe(kind) then
+			if not universe then return false,"unavailable" end
+			return universe.apply(owner,request)
+		end
+		if universe and universe.durable then
+			local horse=Registry.get(owner,request.target)
+			local second=if request.reference then Registry.get(owner,request.reference) else nil
+			if (horse and universe.travel.horseAt(horse.id)~=universe.world.id)
+				or (second and universe.travel.horseAt(second.id)~=universe.world.id) then return false,"blocked" end
+		end
 		if kind=="observe" or kind=="approach" or kind=="cancel_encounter" or kind=="capture_step" or kind=="capture_finish" then
 			return captureAction(owner,request)
 		end

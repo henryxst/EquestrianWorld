@@ -2,7 +2,7 @@
 
 export type Route = "welcome" | "hud" | "horses" | "horse" | "care" | "inventory" | "gear" | "market" | "trade"
 	| "genetics" | "breeding" | "training" | "property" | "exploration" | "competitions" | "mount"
-	| "settings" | "help" | "credits"
+	| "settings" | "help" | "credits" | "worldmap" | "territory"
 export type Mode = "demo" | "services"
 export type Status = "loading" | "ready" | "empty" | "error" | "stale" | "unavailable"
 export type Field = { label: string, value: string, progress: number? }
@@ -10,6 +10,7 @@ export type ActionKind = "feed_stock" | "feed" | "water" | "groom" | "rest" | "e
 	| "withdraw" | "buy_item" | "sell_item" | "buy_horse" | "list_horse" | "cancel_listing" | "accept_offer" | "cancel_offer"
 	| "breed" | "register_birth" | "train" | "finish_training" | "cancel_training" | "build" | "upgrade" | "expand" | "allocate"
 	| "observe" | "approach" | "cancel_encounter" | "enter_event" | "withdraw_event"
+	| "travel_request" | "plot_buy" | "plot_expand" | "plot_select" | "plot_access" | "estate_place" | "estate_move" | "estate_remove"
 	| "avatar" | "decorate" | "remove_decor" | "purchase_prospect" | "capture_step" | "capture_finish"
 export type Action = { kind: ActionKind, target: string, reference: string?, version: number?, label: string,
 	confirmation: string?, blocked: string? }
@@ -30,7 +31,7 @@ export type View = { schema: number, revision: number, route: Route, mode: Mode,
 type Plain = { [string]: unknown }
 
 local ROUTES: { [Route]: string } = {
-	welcome = "Início", hud = "Visão geral", horses = "Cavalos", horse = "Ficha do cavalo", care = "Saúde e cuidados",
+	worldmap="Mapa do universo", territory="Território", welcome = "Início", hud = "Visão geral", horses = "Cavalos", horse = "Ficha do cavalo", care = "Saúde e cuidados",
 	inventory = "Inventário", gear = "Equipamentos", market = "Mercado", trade = "Comércio", genetics = "Genética e pedigree",
 	breeding = "Reprodução", training = "Treinamento", property = "Haras", exploration = "Exploração",
 	competitions = "Competições", mount = "Montaria", settings = "Configurações", help = "Ajuda", credits = "Créditos",
@@ -41,6 +42,8 @@ local HORSE_ROUTES: { [string]: boolean? } = {
 }
 table.freeze(HORSE_ROUTES)
 local MADE_ACTIONS: { [ActionKind]: boolean } = {
+	travel_request=true,plot_buy=true,plot_expand=true,plot_select=true,plot_access=true,
+	estate_place=true,estate_move=true,estate_remove=true,
 	feed_stock = true, feed = true, water = true, groom = true, rest = true, equip = true, unequip = true, use_item = true, store = true,
 	withdraw = true, buy_item = true, sell_item = true, buy_horse = true, list_horse = true, cancel_listing = true,
 	accept_offer = true, cancel_offer = true, breed = true, register_birth = true, train = true, finish_training = true, cancel_training = true, build = true, upgrade = true,
@@ -48,7 +51,7 @@ local MADE_ACTIONS: { [ActionKind]: boolean } = {
 }
 table.freeze(MADE_ACTIONS)
 local FILTERS: { [Route]: { string }? } = {
-	horses = table.freeze({"breed", "sex", "age", "specialty", "availability"}),
+	horses = table.freeze({"breed", "sex", "age", "specialty", "availability", "location"}),
 	inventory = table.freeze({"category", "kind"}), market = table.freeze({"category", "kind"}),
 	competitions = table.freeze({"category", "mode"}),
 }

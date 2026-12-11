@@ -1,5 +1,9 @@
 # Continuidade do desenvolvimento remoto
 
+## Fase 18 · Universo e experiência do jogador
+
+O incremento nasce do PR #18. Os sete mapas têm projetos Rojo e os dois pilotos têm artefatos locais. Use Home e Market primeiro separadamente em memória. O handoff durável de teste exige Experience isolada, IDs reais e autorização. O agregado conserva autoridade exclusiva entre mapas. [Entrega e matriz](docs/fase18-multiplace-premium.md) · [Riscos e execução física](docs/fase18-validacao.md)
+
 ## Fase 17 · Evolução visual
 
 A branch `dev/fase17-evolucao-visual` deriva do PR #17. A regressão remota aprovou 352 testes, 15 suítes, cinco simulações, análise Luau e o build do novo place. Preserve a sequência de revisão antes de integrar. Aplique primeiro o roteiro de Play em memória, depois dois clientes, emulador e ambiente de teste condicionado à autorização existente. A produção definitiva da Aurora continua à parte. [Auditoria e roteiro](docs/fase17-vale.md) · [Planta e ativos](docs/fase17-visual.md)

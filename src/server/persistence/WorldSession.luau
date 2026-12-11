@@ -13,7 +13,7 @@ export type Driver = {
 }
 export type Config = {
 	read key: string, read session: string, read server: string, read leaseSeconds: number, read autosaveSeconds: number,
-	read attempts: number, read now: () -> number, read jitter: () -> number, read sleep: (number) -> (),
+	read attempts: number, read claim: ((unknown?,number)->boolean)?, read now: () -> number, read jitter: () -> number, read sleep: (number) -> (),
 	read log: (string, string) -> (),
 }
 type Outcome = { ok: boolean, code: string, revision: number?, pending: boolean? }
@@ -86,6 +86,7 @@ local function new(storage: Storage, driver: Driver, config: Config)
 			if lease and lease.expiresAt > at then
 				if lease.session ~= config.session or lease.server ~= config.server then return nil end
 			else
+				if config.claim and not config.claim(record.systems,at) then return nil end
 				record.fence += 1
 			end
 			record.lease = { session = config.session, server = config.server, expiresAt = at + config.leaseSeconds }

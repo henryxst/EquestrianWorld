@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage").EquestrianShared
 local Mount = require(script.Parent.Parent.mount.MountState)
 local Registry = require(script.Parent.Parent.horses.HorseRegistryService)
+local Training = require(script.Parent.Parent.training.TrainingService)
 local Care = require(script.Parent.Parent.care.HorseCareService)
 local Breeding = require(script.Parent.Parent.breeding.BreedingService)
 local Rules = require(Shared.world.PilotRules)
@@ -161,16 +162,20 @@ local function new(parent: Folder, available: (number) -> boolean, ownerOf: (Pla
 			player:SetAttribute("ValeGait","Parado")
 		else mounts.invalidateRider(owner,"ineligible") end
 	end
-	local function add(owner: number, at: Vector3)
+	local function add(owner: number, at: Vector3, allowed: ((string)->boolean)?)
 		if byOwner[owner] then return end
-		local entry = Registry.list(owner)[1]
+		local entry: (typeof(Registry.list(owner)[1]))? = nil
+		for _, row in ipairs(Registry.list(owner)) do
+			if not allowed or allowed(row.id) then entry=row;break end
+		end
 		if not entry then return end
+		local horseId=entry.id
 		local model, base = visual(parent,entry.id,CFrame.new(at+Vector3.yAxis*2.9))
 		horses[entry.id], byOwner[owner] = { owner=owner,model=model,base=base,home=at },entry.id
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText,prompt.ObjectText,prompt.MaxActivationDistance,prompt.KeyboardKeyCode = "Montar", "Cavalo provisório · "..entry.profile.name,8,Enum.KeyCode.E
 		prompt.Parent = base
-		prompt.Triggered:Connect(function(player) mount(player,entry.id) end)
+		prompt.Triggered:Connect(function(player) mount(player,horseId) end)
 	end
 	local function remove(owner: number, reason: Mount.Reason)
 		mounts.invalidateRider(owner,reason)
@@ -263,6 +268,10 @@ local function new(parent: Folder, available: (number) -> boolean, ownerOf: (Pla
 		local projection = Care.get(owner,rider.horse)
 		player:SetAttribute("ValeHorseHealth",math.round(projection.vitals.health))
 		player:SetAttribute("ValeHorseEnergy",math.round(projection.vitals.energy))
+		player:SetAttribute("ValeHorseSatiety",math.round(projection.state.needs.satiety))
+		player:SetAttribute("ValeHorseHydration",math.round(projection.state.needs.hydration))
+		local active=Training.projection(owner,rider.horse).active
+		player:SetAttribute("ValeHorseTraining",if active then string.gsub(active.activity,"_"," ") else "Sem treino ativo")
 		if not projection.canWork then mounts.invalidateRider(owner,"ineligible") end
 	end
 	local function horsePosition(owner: number, id: string): Vector3?

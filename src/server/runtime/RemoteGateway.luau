@@ -11,7 +11,7 @@ type Ports<Q> = {
 	read unavailable: ((number) -> string)?,
 	read read: (number, Q) -> (unknown?, string?),
 	read run: (number, string, string, number, () -> (boolean, string?)) -> Result,
-	read pilot: boolean?, read captureQA: boolean?,
+	read pilot: boolean?, read captureQA: boolean?, read universe: boolean?,
 	read apply: (number, Action) -> (boolean, string?),
 	read now: () -> number,
 	read log: (string, string) -> (),
@@ -37,8 +37,10 @@ local SAFE: { [string]: boolean? } = {
 
 local PILOT = {feed_stock=true,avatar=true,decorate=true,remove_decor=true,purchase_prospect=true}
 local CAPTURE = {observe=true,approach=true,cancel_encounter=true,capture_step=true,capture_finish=true}
-local function supports(action: string, pilot: boolean?, captureQA: boolean?): boolean
-	return ECONOMIC[action] == true or INTERACTION[action] == true
+local UNIVERSE = {travel_request=true,plot_buy=true,plot_expand=true,plot_select=true,plot_access=true,
+	estate_place=true,estate_move=true,estate_remove=true}
+local function supports(action: string, pilot: boolean?, captureQA: boolean?, universe: boolean?): boolean
+	return ECONOMIC[action] == true or INTERACTION[action] == true or (universe==true and UNIVERSE[action]==true)
 		or (pilot == true and PILOT[action] == true) or (captureQA == true and CAPTURE[action] == true)
 end
 
@@ -94,8 +96,8 @@ local function new<Q>(ports: Ports<Q>, config: Rule?)
 			return reply(request.id, true, nil, projected)
 		end
 		local action = assert(request.intent)
-		if not supports(action.kind,ports.pilot,ports.captureQA) then return reply(request.id, false, "unavailable") end
-		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect"
+		if not supports(action.kind,ports.pilot,ports.captureQA,ports.universe) then return reply(request.id, false, "unavailable") end
+		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect" or action.kind=="plot_buy" or action.kind=="plot_expand" or action.kind=="estate_place"
 		if not take(owner, if economic then "economic" else "interaction", if economic then rules.economic else rules.interaction) then
 			return reply(request.id, false, "rate_limited")
 		end
@@ -117,4 +119,4 @@ local function new<Q>(ports: Ports<Q>, config: Rule?)
 	})
 end
 
-return table.freeze({ new = new, supports = supports })
+return table.freeze({ new = new, supports = supports, universe = function(kind:string): boolean return UNIVERSE[kind]==true end })

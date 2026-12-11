@@ -1,5 +1,9 @@
 # Roadmap de desenvolvimento remoto
 
+## Fase 18 · Universo e experiência
+
+O Vale e o Centro Comercial têm builds independentes. A revisão cobre território, handoff, interface e testes em memória. A produção completa de NPCs e funcionários, reprodução, competições especializadas e Aurora permanece nas fases próprias. [Estado detalhado](fase18-multiplace-premium.md)
+
 A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHub. Cada incremento deve ter contratos documentados, testes de lógica pura e validação de entradas desde o início. Arte, execução no Roblox Studio e aprovação visual voltam quando houver acesso às ferramentas e aos ativos.
 
 | Etapa | Entrega e critério de passagem |
