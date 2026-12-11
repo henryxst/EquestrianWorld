@@ -1,5 +1,9 @@
 # Equestrian World
 
+## Evolução visual do Vale · Fase 17
+
+A versão de revisão inclui serras, várzea, trilhas, vegetação variada, construções rurais e perfis gráficos. Aprovada em testes remotos e ainda pendente de experiência física no Studio. [Relatório técnico](docs/fase17-vale.md) · [Planta e relatório visual](docs/fase17-visual.md)
+
 ## Piloto do Vale · Fase 16
 
 A branch `dev/fase16-mundo-jogavel` amplia a fundação com o Vale dos Marchadores, cenário de 384 × 384 studs gerado no Studio, haras, vila, montaria provisória e trilha. A aprovação física ainda está pendente. [Matriz e evidências](docs/fase16-mundo.md) · [Windows e Studio](docs/teste-studio-fase16.md)

@@ -1,5 +1,9 @@
 # Continuidade do desenvolvimento remoto
 
+## Fase 17 · Evolução visual
+
+A branch `dev/fase17-evolucao-visual` deriva do PR #17. A regressão remota aprovou 352 testes, 15 suítes, cinco simulações, análise Luau e o build do novo place. Preserve a sequência de revisão antes de integrar. Aplique primeiro o roteiro de Play em memória, depois dois clientes, emulador e ambiente de teste condicionado à autorização existente. A produção definitiva da Aurora continua à parte. [Auditoria e roteiro](docs/fase17-vale.md) · [Planta e ativos](docs/fase17-visual.md)
+
 ## Fase 16 · Vale dos Marchadores
 
 A branch `dev/fase16-mundo-jogavel` parte da fundação consolidada. O place Rojo gera o cenário durante Play no Studio. A integração usa os domínios anteriores e o piloto em memória, com montaria provisória e captura experimental atrás de configuração. A validação remota aprovou 335 testes em 14 suítes, cinco simulações, Luau LSP, build e sourcemap Rojo e o fixture FBX sintético. A próxima revisão é a sessão física sequencial, seguida pelos testes de dois clientes e mobile. [Entrega e matriz](docs/fase16-mundo.md) · [Roteiro Windows](docs/teste-studio-fase16.md)
