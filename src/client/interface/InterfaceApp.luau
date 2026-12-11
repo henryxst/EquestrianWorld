@@ -1,5 +1,6 @@
 --!strict
 
+local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
@@ -8,6 +9,9 @@ local Model = require(Shared.interface.InterfaceModel)
 local Controller = require(Shared.interface.InterfaceController)
 local Components = require(script.Parent.Components)
 local Theme = require(script.Parent.Theme)
+local TerritoryMap=require(script.Parent.TerritoryMap)
+local ModelPreview=require(script.Parent.ModelPreview)
+local World=require(Shared.universe.WorldCatalog)
 
 type Route = Model.Route
 type Card = Model.Card
@@ -15,7 +19,7 @@ type State = Controller.State
 
 local SECTIONS: { { label: string, routes: { Route } } } = {
 	{ label = "Manejo", routes = {"horses", "care", "training", "gear"} },
-	{ label = "Administração", routes = {"property", "inventory", "market", "trade"} },
+	{ label = "Administração", routes = {"property", "territory", "worldmap", "inventory", "market", "trade"} },
 	{ label = "Criação e campo", routes = {"genetics", "breeding", "exploration", "competitions", "mount"} },
 	{ label = "Preferências", routes = {"settings", "help", "credits"} },
 }
@@ -155,6 +159,9 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		local cue = if data then data.interaction or data.activity else nil
 		if cue then Components.label(hud, cue, 12, Theme.cream) end
 		Components.button(hud, "AbrirMenu", "Caderno do haras", controller.open, "active")
+		if workspace:FindFirstChild("ValeDosMarchadores") then
+			Components.button(hud,"Mapa","Mapa e regiões",function() controller.go("worldmap") end,"secondary")
+		end
 	end
 
 	local function renderNavigation(state: State, compact: boolean, gutter: number, sidebarWidth: number)
@@ -227,7 +234,11 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		local intro = Components.panel(body, "Apresentação", 14, Theme.dark)
 		Components.padding(intro, if compact then 18 else 26)
 		Components.label(intro, "Equestrian World", if compact then 32 else 48, Theme.onDark, Theme.display)
-		Components.label(intro, if workspace:FindFirstChild("ValeDosMarchadores") then "Vale dos Marchadores · v0.2.0 piloto" else "Caderno do haras", if compact then 20 else 25, Theme.cream, Theme.display)
+		local world=workspace:FindFirstChild("ValeDosMarchadores")
+		local id=world and world:GetAttribute("WorldId")
+		local map=if type(id)=="string" then World.get(id) else nil
+		Components.label(intro,if map then map.name else "Caderno do haras",if compact then 20 else 25,Theme.cream,Theme.display)
+		if world then intro.BackgroundTransparency=0.06 end
 		Components.label(intro, "Consulte o plantel, prepare o manejo e acompanhe a vida no haras.", 15, Theme.onDark)
 		Components.label(intro, if state.mode == "demo" then "Modo demonstração · os dados são exemplos."
 			else "Sessão conectada", 14, Theme.cream, Theme.strong)
@@ -239,6 +250,13 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		end
 		Components.button(intro, "Jogar", "Jogar", function() controller.start(false) end, "active")
 		Components.button(intro, "Continuar", "Continuar", if state.started then function() controller.start(true) end else nil, "secondary")
+		if world then
+			Components.button(intro,"Avatar","Meu personagem",function()
+				controller.start(false)
+				Players.LocalPlayer:SetAttribute("ValeCharacterPanel",true)
+			end,"secondary")
+			shortcuts(intro,{"property","worldmap","territory"})
+		end
 		shortcuts(intro, { "settings", "help", "credits" })
 	end
 
@@ -369,13 +387,22 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 				function() controller.go(destination, row.linkSubject) end, "secondary")
 		end
 		if state.query.route == "horse" then
-			local viewport = Components.surface(card, "Espaço para visualização 3D", Theme.panel, 8)
-			viewport.Size = UDim2.new(1, 0, 0, 72)
-			Components.padding(viewport, 12, 8)
-			Components.label(viewport, "Visualização 3D", 16, Theme.ink, Theme.strong)
-			local note = Components.label(viewport, "Aguarda um modelo aprovado.", 13, Theme.subtle)
-			note.Position = UDim2.fromOffset(0, 23)
+			local horseId=state.query.subject or state.active
+			local world=workspace:FindFirstChild("ValeDosMarchadores")
+			local found: typeof(Instance.new("Model"))?=nil
+			if world and horseId then
+				for _, child in ipairs(world:GetChildren()) do
+					if child:IsA("Model") and child:GetAttribute("EquestrianHorseId")==horseId then found=child;break end
+				end
+			end
+			if found then
+				Components.label(card,"Modelo provisório · visualização local",13,Theme.subtle)
+				ModelPreview.draw(card,found,146)
+			else Components.label(card,"Visualização 3D indisponível neste local.",13,Theme.subtle) end
 			shortcuts(card, HORSE_TOOLS, state.query.subject or state.active)
+			if world and type(world:GetAttribute("WorldId"))=="string" and horseId then
+				Components.button(card,"PlanejarTransporte","Selecionar para transporte",function() controller.go("worldmap",horseId) end,"secondary")
+			end
 		end
 		local anyBlocked = false
 		for index, action in ipairs(row.actions or {}) do
@@ -433,6 +460,8 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 
 	local function showPage(state: State, compact: boolean, short: boolean, gutter: number, sidebarWidth: number, columns: number)
 		local screen = state.query.route
+		shell.BackgroundTransparency=if screen=="welcome" and workspace:FindFirstChild("ValeDosMarchadores") then .30 else 0
+		Players.LocalPlayer:SetAttribute("ValeReduceMotion",state.preferences.reduceMotion)
 		local oldFocus = currentSelection(body)
 		local oldPosition = body.CanvasPosition
 		local stay = lastState and lastState.query.route == screen and lastState.query.subject == state.query.subject
@@ -476,6 +505,17 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 				end
 				local data = state.data
 				if data then
+					if screen=="territory" and state.query.subject~="materials" and state.status=="ready" then
+						local world=workspace:FindFirstChild("ValeDosMarchadores")
+						local player=Players.LocalPlayer
+						local character=player.Character
+						local own=if world and world:GetAttribute("WorldId")=="WORLD_HOME" and character
+							then character:GetPivot().Position else nil
+						TerritoryMap.draw(body,data.cards,state.query.subject,own,function(id) controller.go("territory",id) end)
+						if state.query.subject then
+							Components.button(body,"AllPlots","Ver todos os terrenos",function() controller.go("territory") end,"secondary")
+						end
+					end
 					if #data.summary > 0 then
 						local overview = Components.panel(body, "Resumo", 10, Theme.panel)
 						for _, item in ipairs(data.summary) do Components.field(overview, item, size) end
@@ -595,6 +635,9 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 	local unobserve = controller.observe(render)
 	if subscribe then subscribe(controller.refresh) end
 	bind(gui:GetPropertyChangedSignal("AbsoluteSize"), render)
+	bind(Players.LocalPlayer:GetAttributeChangedSignal("EstateEditorRevision"),function()
+		if (lastState and lastState.started) then controller.close() end
+	end)
 	bind(UserInputService.LastInputTypeChanged, function()
 		if not useGamepad() then return end
 		local state = controller.state()

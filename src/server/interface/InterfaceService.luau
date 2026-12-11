@@ -29,6 +29,8 @@ export type Event = {
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
 }
 type Options = {
+	read universeRead: ((number, Model.Query)->Dataset)?,
+	read locationFor: ((string)->string)?,
 	read pilot: boolean?, read captureEnabled: boolean?,
 	read encounterFor: ((number, string?) -> Encounter?)?,
 	read eventsFor: ((number, string?) -> { Event })?,
@@ -88,7 +90,7 @@ local function hud(actor: OwnerView, active: string?): Model.Hud
 	}
 end
 
-local function horses(owner: number): Dataset
+local function horses(owner: number, options: Options): Dataset
 	local cards: { Card } = {}
 	for _, horse in ipairs(Registry.list(owner)) do
 		local id = horse.id
@@ -106,7 +108,7 @@ local function horses(owner: number): Dataset
 		local availability = if busy then "Em treinamento" elseif not growth.canTrain then "Indisponível para treino" else "Disponível"
 		table.insert(cards, { id = id, title = profile.name, subtitle = breed(horse) .. " · " .. word(profile.sex),
 			fields = { field("Idade", word(growth.stage)), field("Especialização", specialty), field("Disponibilidade", availability) },
-			facets = { breed = breed(horse), sex = word(profile.sex), age = word(growth.stage), specialty = specialty, availability = availability },
+			facets = { breed = breed(horse), sex = word(profile.sex), age = word(growth.stage), specialty = specialty, availability = availability, location = if options.locationFor then options.locationFor(horse.id) else "Indisponível" },
 			link = "horse" :: Model.Route, linkSubject = id, activate = true })
 	end
 	return { cards = cards, empty = "Seu plantel ainda está vazio." }
@@ -247,7 +249,9 @@ local function market(owner: number, active: Horse?, vendor: string?): Dataset
 		end
 	end
 	for _, rule in ipairs(Items.list()) do
-		if wallet and (not vendor or (rule.category == "food") == (vendor == "food")) then
+		if wallet and (not vendor or (vendor=="food" and rule.category=="food")
+			or (vendor=="care" and rule.category=="care")
+			or (vendor=="gear" and rule.category~="food" and rule.category~="care")) then
 			local priced, quote = pcall(Economy.quote, rule.id)
 			if priced then
 				table.insert(cards, { id = rule.id, title = rule.name, subtitle = rule.description, price = quote.buy,
@@ -499,7 +503,9 @@ local function new(options: Options?)
 		local owner, screen = actor.userId, request.route
 		local horse = getHorse(owner, request.subject or request.active)
 		local data: Dataset = {}
-		if screen == "horses" then data = horses(owner)
+		if screen=="worldmap" or screen=="territory" then
+			data=if config.universeRead then config.universeRead(owner,request) else unavailable("Abra o build de um mapa do universo.")
+		elseif screen == "horses" then data = horses(owner,config)
 		elseif screen == "horse" then data = if horse then horseProfile(actor, horse, config) else horseRequired()
 		elseif screen == "care" then data = if horse then health(owner, horse) else horseRequired()
 		elseif screen == "inventory" then data = inventory(owner, horse)
@@ -511,7 +517,7 @@ local function new(options: Options?)
 					actions={action("purchase_prospect","potro_vale","Comprar potro",nil,nil,"Pagar 380 SEL?")}}
 				local vendorData: Dataset = { cards = {offer} }
 				data = vendorData
-			else data = market(owner,horse,if config.pilot and (request.subject=="food" or request.subject=="gear") then request.subject else nil) end
+			else data = market(owner,horse,if config.pilot and (request.subject=="food" or request.subject=="gear" or request.subject=="care") then request.subject else nil) end
 		elseif screen == "trade" then data = trade(owner, request.subject)
 		elseif screen == "genetics" then data = if horse then genetics(owner, horse) else horseRequired()
 		elseif screen == "breeding" then data = if horse then breeding(owner, horse) else horseRequired()

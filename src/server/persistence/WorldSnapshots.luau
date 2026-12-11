@@ -13,6 +13,7 @@ type Ports = {
 	read capture: () -> unknown, read loadCapture: (unknown) -> (),
 	read property: (number) -> unknown, read loadProperty: (number, unknown) -> (),
 	read pilot: ((number) -> unknown)?, read loadPilot: ((number, unknown?) -> ())?,
+	read universe: (() -> unknown)?, read loadUniverse: ((unknown?) -> ())?,
 	read competitions: () -> unknown, read loadCompetitions: (unknown) -> (),
 }
 
@@ -35,7 +36,8 @@ local function new(ports: Ports)
 			horses[horse.id] = { care = ports.care(horse.owner, horse.id), training = ports.training(horse.owner, horse.id) }
 		end
 		return { schemaVersion = 1, registry = ports.registry(), owners = owners, horses = horses,
-			economy = ports.economy(), capture = ports.capture(), competitions = ports.competitions() }
+			economy = ports.economy(), capture = ports.capture(), competitions = ports.competitions(),
+			universe=if ports.universe then ports.universe() else nil }
 	end
 
 	local function restore(raw: unknown?, profiles: Profiles)
@@ -71,6 +73,7 @@ local function new(ports: Ports)
 			for key, profile in pairs(profiles) do ports.loadPilot(profile.userId, object(owners[key]).pilot) end
 		end
 		ports.loadCompetitions(saved.competitions)
+		if ports.loadUniverse then ports.loadUniverse(saved.universe) end
 	end
 
 	return table.freeze({ snapshot = snapshot, restore = restore })

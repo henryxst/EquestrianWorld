@@ -8,7 +8,7 @@ local WOOD,WHITE,ROOF=Pieces.wood,Pieces.white,Pieces.roof
 local PLANKS=Enum.Material.WoodPlanks
 local BRICK=Enum.Material.Brick
 
-local function installDoor(door: Part, world: Folder, title: string, initiallyOpen: boolean)
+local function installDoor(door: Part, world: Folder, title: string, initiallyOpen: boolean, allowed: ((Player)->boolean)?)
 	local prompt=Instance.new("ProximityPrompt")
 	prompt.ObjectText,prompt.MaxActivationDistance,prompt.HoldDuration=title,7,0.15
 	prompt.Parent=door
@@ -21,6 +21,7 @@ local function installDoor(door: Part, world: Folder, title: string, initiallyOp
 	setOpen(initiallyOpen)
 	local last=-1
 	prompt.Triggered:Connect(function(player)
+		if allowed and not allowed(player) then return end
 		local character=player.Character
 		local root=character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid=character and character:FindFirstChildOfClass("Humanoid")
@@ -152,4 +153,4 @@ local function bridge(parent: Folder,x: number,z: number,length: number,width: n
 	end
 end
 
-return table.freeze({house=house,paddock=paddock,bridge=bridge})
+return table.freeze({house=house,paddock=paddock,bridge=bridge,installDoor=installDoor})

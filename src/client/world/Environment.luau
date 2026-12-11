@@ -92,7 +92,8 @@ local function start(root: Instance)
 			grade.Contrast=Looks.ease(grade.Contrast,look.contrast,1.4,dt)
 			grade.TintColor=Color3.fromRGB(226,234,250):Lerp(Color3.fromRGB(255,255,248),day):Lerp(Color3.fromRGB(255,230,209),twilight*0.55)
 			bloom.Enabled,rays.Enabled,clouds.Enabled=quality.bloom,quality.rays,quality.cloud
-			rays.Intensity=day*(1-look.cover)*0.052
+			bloom.Size=if quality.key=="ultra" then 27 else 20
+			rays.Intensity=day*(1-look.cover)*(if quality.key=="ultra" then .059 else .052)
 			clouds.Cover=Looks.ease(clouds.Cover,look.cover,0.8,dt)
 			clouds.Density=Looks.ease(clouds.Density,look.cloudDensity,0.8,dt)
 			local camera=workspace.CurrentCamera

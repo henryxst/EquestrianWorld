@@ -3,8 +3,16 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local TeleportService = game:GetService("TeleportService")
 local Shared = ReplicatedStorage.EquestrianShared
 local Protocol = require(Shared.interface.TransportProtocol)
+local Model = require(Shared.interface.InterfaceModel)
+local World = require(Shared.universe.WorldCatalog)
+local Universe = require(script.Parent.Parent.universe.UniverseService)
+local Travel = require(Shared.universe.TravelState)
+local Transfer = require(script.Parent.Parent.universe.WorldTransferService)
+local Scene = require(script.Parent.Parent.universe.PlaceSceneService)
 local Gateway = require(script.Parent.RemoteGateway)
 local Container = require(script.Parent.ServiceContainer)
 local DataStore = require(script.Parent.Parent.persistence.DataStoreAdapter)
@@ -18,9 +26,21 @@ local function log(event: string, reason: string)
 end
 
 local function start()
-	local persistent = game:GetAttribute("EquestrianPersistenceTest") == true
-	assert(not persistent or (RunService:IsStudio() and game.PlaceId > 0), "persistência real restrita a um place de teste no Studio")
-	local storage = if persistent then DataStore.new("Equestrian_Test_" .. game.PlaceId, "stage13") else Memory.new()
+	local id=ServerStorage:FindFirstChild("EquestrianWorldId")
+	local context=if id and id:IsA("StringValue") then assert(World.get(id.Value),"mapa Rojo inválido") else nil
+	if context and not context.ready then
+		if RunService:IsStudio() then Scene.build(context) end
+		return
+	end
+	local legacyTest=game:GetAttribute("EquestrianPersistenceTest")==true
+	local durable=game:GetAttribute("EquestrianMultiPlaceTest")==true
+	assert(not legacyTest or (not context and RunService:IsStudio() and game.PlaceId>0),"persistência legado exige piloto de teste")
+	assert(not durable or (context and game.GameId>0 and game.PlaceId>0 and (RunService:IsStudio()
+		or (game.PrivateServerId~="" and game.PrivateServerOwnerId==0))),"multi-place de teste exige place autorizado e servidor reservado")
+	local places: {[string]:number}=if durable then Transfer.configuration(assert(context)) else {}
+	local persistent=legacyTest or durable
+	local storage=if durable then DataStore.new("Equestrian_Test_"..game.GameId,"stage18_universe")
+		elseif legacyTest then DataStore.new("Equestrian_Test_"..game.PlaceId,"stage13") else Memory.new()
 	local folder = Instance.new("Folder")
 	folder.Name = "EquestrianTransport"
 	local function event(name: string): RemoteEvent
@@ -30,21 +50,32 @@ local function start()
 	end
 	local request, reply, update = event("Request"), event("Reply"), event("Update")
 	local eligible: (number) -> boolean = function() return false end
-	local usePilot = RunService:IsStudio() and game:GetAttribute("EquestrianDisableVale") ~= true
-	assert(not persistent or usePilot, "execute armazenamento de teste com a restauração do piloto habilitada")
-	local studioMemory = usePilot and not persistent
+	local function navigate(player: Player,route: string,subject: string?)
+		update:FireClient(player,{protocol=1,kind="navigate",route=route,subject=subject})
+	end
+	local usePilot=(RunService:IsStudio() or durable) and game:GetAttribute("EquestrianDisableVale")~=true
+	assert(not persistent or usePilot,"execute armazenamento de teste com a restauração do mundo habilitada")
+	local studioMemory=usePilot and not persistent
 	local function ownerOf(player: Player): number? return Input.ownerId(player.UserId,studioMemory) end
 	local function playerFor(owner: number): Player? return Players:GetPlayerByUserId(Input.rawId(owner,studioMemory)) end
-	local pilot = if usePilot then PilotService.new(Vale.build(),function(owner) return eligible(owner) end,function(player, route, subject)
-			update:FireClient(player,{protocol=1,kind="navigate",route=route,subject=subject})
-		end,game:GetAttribute("EquestrianCaptureQA")==true and not persistent,ownerOf,playerFor) else nil
-	local runtime = Container.new(storage, persistent, log, pilot)
-	local session = runtime.session
-	eligible = session.available
+	local root=if not usePilot then nil elseif context then Scene.build(context) else Vale.build()
+	local universe=if context and root then Universe.new(context,root,places,durable,playerFor,navigate,
+		function(owner) return eligible(owner) end,ownerOf) else nil
+	local pilot=if root then PilotService.new(root,function(owner) return eligible(owner) end,navigate,
+		not context and game:GetAttribute("EquestrianCaptureQA")==true and not persistent,ownerOf,playerFor,context,
+		if universe and durable then function(horse) return universe.travel.horseAt(horse)==universe.world.id end else nil) else nil
+	local runtime=Container.new(storage,persistent,log,pilot,universe)
+	local session=runtime.session
+	local admitted: {[number]:boolean}={}
+	local sealing=false
+	eligible=function(owner)
+		return session.available(owner) and (not durable or (admitted[owner]==true and
+			(not universe or universe.travel.pending(owner)==nil)))
+	end
 	local gateway = Gateway.new({
 		unpack = Protocol.unpack,
-		pilot = pilot ~= nil, captureQA = pilot ~= nil and pilot.captureEnabled,
-		available = session.available,
+		pilot = pilot ~= nil, captureQA = pilot ~= nil and pilot.captureEnabled, universe=universe~=nil,
+		available = eligible,
 		unavailable = function()
 			local phase = session.phase()
 			if phase == "failed" then return "profile_failed" end
@@ -56,13 +87,14 @@ local function start()
 			if not player then return nil, "unavailable" end
 			return runtime.read(player, query, owner)
 		end,
-		run = session.run, apply = runtime.apply,
+		run = session.run, apply = function(owner,action) return runtime.apply(owner,Model.intent(action)) end,
 		now = os.clock,
 		log = function(event: string, reason: string)
 			-- Repeated hostile input is limited at the gateway, and per-request payloads are never logged.
 			if event ~= "rejected" then log(event, reason) end
 		end,
 	})
+	local admissionCapacity=if context then context.capacity else math.huge
 	local pending: { [Player]: boolean } = {}
 	local characters: { [Player]: { RBXScriptConnection } } = {}
 	local function track(player: Player)
@@ -84,11 +116,39 @@ local function start()
 		if player.Parent == Players then update:FireClient(player, { protocol = 1, kind = "profile", state = state }) end
 	end
 
+	local function admitTravel(player:Player,owner:number):boolean
+		local current=universe
+		if not durable or not current then return true end
+		local trip=current.travel.pending(owner)
+		if not trip then return current.travel.where(owner)==current.world.id end
+		local pass=Transfer.arrival(player,places,trip)
+		local filing=if pass and trip.destination==current.world.id then "arrive_" else "recover_"
+		if filing=="recover_" and (trip.origin~=current.world.id or os.time()<trip.expires) then return false end
+		local version=session.revision(owner)
+		if not version then return false end
+		local result=session.run(owner,filing..trip.id,filing..trip.id,version,function()
+			if filing=="arrive_" then return current.travel.receive(owner,trip.id,current.world.id) end
+			return current.travel.recover(owner,current.world.id,true),"blocked"
+		end)
+		if not result.ok then return false end
+		return session.save()
+	end
+
 	local function enterPending()
+		if sealing then return end
+		local occupants=0
+		for _ in pairs(admitted) do occupants+=1 end
 		for player in pairs(pending) do
 			local owner = ownerOf(player)
 			if player.Parent ~= Players or not owner then pending[player] = nil
+			elseif occupants>=admissionCapacity then report(player,"locked")
 			elseif session.enter(owner) then
+				if not admitTravel(player,owner) then
+					report(player,"locked")
+					continue
+				end
+				admitted[owner]=true
+				occupants+=1
 				pending[player] = nil
 				if pilot then
 					assert(pilot).assign(player)
@@ -102,6 +162,26 @@ local function start()
 		end
 	end
 
+	local inflight: {[Player]:{ticket:Travel.Ticket,place:number,attempts:number}}={}
+	local function handoff(player:Player,owner:number)
+		if not universe or sealing then return end
+		local ticket=universe.travel.pending(owner)
+		if not ticket then return end
+		sealing=true
+		task.defer(function()
+			if not session.save() or not session.shutdown() then
+				report(player,"failed")
+				return
+			end
+			local place=places[ticket.destination]
+			if not place or player.Parent~=Players then return end
+			inflight[player]={ticket=ticket,place=place,attempts=1}
+			if not Transfer.dispatch(player,ticket,place) then
+				inflight[player]=nil
+				report(player,"locked")
+			end
+		end)
+	end
 	local connections = {
 		request.OnServerEvent:Connect(function(player: Player, raw: unknown)
 			if stopping or Players:GetPlayerByUserId(player.UserId) ~= player then return end
@@ -111,21 +191,41 @@ local function start()
 			if result and player.Parent == Players then
 				if pilot and session.available(owner) then player:SetAttribute("ValeRevision",session.revision(owner)) end
 				reply:FireClient(player, result)
+				if durable then handoff(player,owner) end
 			end
 		end),
 		Players.PlayerAdded:Connect(track),
 		Players.PlayerRemoving:Connect(function(player: Player)
-			pending[player] = nil
+			pending[player],inflight[player] = nil,nil
 			local reset = characters[player]
 			if reset then for _, connection in ipairs(reset) do connection:Disconnect() end; characters[player] = nil end
 			local owner = ownerOf(player)
 			if not owner then return end
+			admitted[owner]=nil
 			if pilot then pilot.release(owner) end
 			gateway.forget(owner)
 			if session.available(owner) then runtime.disconnect(owner) end
 			session.leave(owner)
 		end),
 	}
+	if durable then
+		table.insert(connections,TeleportService.TeleportInitFailed:Connect(function(player,_,_,placeId)
+			local record=inflight[player]
+			if not record or record.place~=placeId then return end
+			if record.attempts>=2 or os.time()>=record.ticket.expires then
+				inflight[player]=nil
+				report(player,"locked")
+				return
+			end
+			record.attempts+=1
+			task.delay(2,function()
+				if inflight[player]==record and player.Parent==Players and not Transfer.dispatch(player,record.ticket,record.place) then
+					inflight[player]=nil
+					report(player,"locked")
+				end
+			end)
+		end))
+	end
 	if pilot then
 		local ride = event("Ride")
 		table.insert(connections,ride.OnServerEvent:Connect(function(player,seq,kind,a,b,c)
@@ -143,12 +243,12 @@ local function start()
 	for _, player in ipairs(Players:GetPlayers()) do track(player) end
 
 	task.spawn(function()
-		session.start()
+		if session.start() and universe then assert(universe).rebuild() end
 		local nextLockCheck = os.clock() + 35
 		while not stopping do
 			if session.phase() == "locked" and os.clock() >= nextLockCheck then
 				nextLockCheck = os.clock() + 35
-				session.start()
+				if session.start() and universe then assert(universe).rebuild() end
 			end
 			enterPending()
 			session.tick()

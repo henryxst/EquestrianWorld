@@ -5,6 +5,8 @@ local Rules = require(Shared.world.PilotRules)
 local Vale = require(Shared.world.Vale)
 local Layout = require(Shared.world.RuralLayout)
 local Budget = require(Shared.world.ValeBudget)
+local Market = require(Shared.universe.MarketPlan)
+local World = require(Shared.universe.WorldCatalog)
 local Plan = require(Shared.world.BuildingPlan)
 local Items = require(Shared.catalog.ItemCatalog)
 local Map = require(script.Parent.ValeService)
@@ -22,8 +24,17 @@ export type Intent = { read kind: string, read target: string, read reference: s
 local skins: { [string]: Color3 } = { terra=Color3.fromRGB(155,103,75), verde=Color3.fromRGB(224,174,134), azul=Color3.fromRGB(91,59,45) }
 table.freeze(skins)
 local function new(root: Folder, available: (number) -> boolean, navigate: (Player,string,string?) -> (),
-	experimentalCapture: boolean, ownerOf: (Player) -> number?, playerFor: (number) -> Player?)
+	experimentalCapture: boolean, ownerOf: (Player) -> number?, playerFor: (number) -> Player?,
+	context: World.Map?, horseHere: ((string)->boolean)?)
 	local rides = Mount.new(root,available,ownerOf,playerFor)
+	local isMarket=context~=nil and context.id=="WORLD_MARKET"
+	type Vendor = {read title:string,read key:string,read route:string,read x:number,read z:number}
+	local shops: {Vendor}={}
+	if isMarket then
+		for _, row in ipairs(Market.vendors) do table.insert(shops,row) end
+	elseif not context then
+		for _, row in ipairs(Layout.vendors) do table.insert(shops,row) end
+	end
 	local function positionFor(owner: number): Vector3?
 		local player = playerFor(owner)
 		local character = player and player.Character
@@ -36,7 +47,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		return p~=nil and math.abs(p.Y-20)<13 and (Vector2.new(p.X-x,p.Z-z)).Magnitude<=length
 	end
 	local profiles = Profiles.new()
-	local clock = Clock.start(root,Vale.seed)
+	local clock = Clock.start(root,if context then context.seed else Vale.seed,context~=nil,if context then context.climate else nil)
 	local owners: { [number]: number } = {}
 	local slots: { [number]: number } = {}
 	local plots: { [number]: Folder } = {}
@@ -99,7 +110,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	local function assign(player: Player)
 		local owner = ownerOf(player)
 		if not owner or owners[owner] then return end
-		local i = Rules.slot(slots,#Vale.lots)
+		local i = if context then nil else Rules.slot(slots,#Vale.lots)
 		if i then
 			local lot = Vale.lots[i]
 				owners[owner],slots[i] = i,owner
@@ -119,12 +130,13 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			local home = Rules.slot(occupied,horseSlots)
 			if home then
 				local x,z = Rules.home(home)
+				if isMarket then x=-61+(home-1)%3*6;z=19+math.floor((home-1)/3)*7 end
 				occupied[home],homes[owner] = owner,home
-				rides.add(owner,Vector3.new(x,if home<=3 then 18.35 else 18,z))
+				rides.add(owner,Vector3.new(x,if home<=3 and not isMarket then 18.35 else 18,z),horseHere)
 			end
 		end
 	end
-	for _, npc in ipairs(Layout.vendors) do
+	for _, npc in ipairs(shops) do
 		local body = Map.box(root,npc.title,npc.x,20,npc.z,1.6,2.4,0.9,Color3.fromRGB(83,112,89),Enum.Material.SmoothPlastic,true)
 		Map.box(root,"Chapéu",npc.x,21.9,npc.z,1.45,.32,1.25,Color3.fromRGB(105,71,40),Enum.Material.Wood,true)
 		Map.box(root,"Cabeça",npc.x,21.35,npc.z,1.05,1.0,.88,Color3.fromRGB(191,133,95),Enum.Material.SmoothPlastic,true)
@@ -139,22 +151,28 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	end
 	local depot=Layout.site.deposito
 	local depotEntrance=Vector3.new(depot.x,20,depot.z-depot.d/2-1.5)
-	local post=Map.part(root,"Acesso ao depósito",Vector3.new(1,2,1),CFrame.new(depotEntrance),
-		Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
-	local depotPrompt=Instance.new("ProximityPrompt")
-	depotPrompt.ActionText,depotPrompt.ObjectText,depotPrompt.MaxActivationDistance="Abrir estoque","Depósito de alimentos",9
-	depotPrompt.Parent=post
-	depotPrompt.Triggered:Connect(function(player)
-		local owner=ownerOf(player)
-		if owner and available(owner) and near(owner,depotEntrance.X,depotEntrance.Z,10) then navigate(player,"property",nil) end
-	end)
+	if not isMarket then
+		local post=Map.part(root,"Acesso ao depósito",Vector3.new(1,2,1),CFrame.new(depotEntrance),
+			Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
+		local depotPrompt=Instance.new("ProximityPrompt")
+		depotPrompt.ActionText,depotPrompt.ObjectText,depotPrompt.MaxActivationDistance="Abrir estoque","Depósito de alimentos",9
+		depotPrompt.Parent=post
+		depotPrompt.Triggered:Connect(function(player)
+			local owner=ownerOf(player)
+			if owner and available(owner) and near(owner,depotEntrance.X,depotEntrance.Z,10) then navigate(player,"property",nil) end
+		end)
+	end
 	local function merchant(owner: number, item: string): boolean
 		local rule=Items.get(item)
 		if not rule then return false end
-		local vendor=Layout.vendors[if rule.category=="food" then 1 else 2]
-		return near(owner,vendor.x,vendor.z,14)
+		local key=if rule.category=="food" then "food" elseif isMarket and rule.category=="care" then "care" else "gear"
+		for _, vendor in ipairs(shops) do
+			if vendor.key==key then return near(owner,vendor.x,vendor.z,14) end
+		end
+		return false
 	end
 	local function atProperty(owner: number): boolean
+		if isMarket then return false end
 		local slot = owners[owner]
 		local lot = if slot then Vale.lots[slot] else nil
 		return near(owner,-112,52,31) or near(owner,depotEntrance.X,depotEntrance.Z,12) or (lot~=nil and near(owner,lot.x,lot.z,27))
@@ -187,7 +205,8 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			return true,nil
 		end
 		if input.kind=="purchase_prospect" then
-			if target~="potro_vale" or not near(owner,Layout.vendors[3].x,Layout.vendors[3].z,14) or profiles.snapshot(owner).prospect
+			local seller=shops[3]
+			if target~="potro_vale" or not seller or not near(owner,seller.x,seller.z,14) or profiles.snapshot(owner).prospect
 				or not Registry.canAcquire(owner) then return false,"blocked" end
 			if Economy.balance(owner)<380 then return false,"insufficient_funds" end
 			Economy.debit(owner,"potro_"..input.requestId,"improvement",380)
@@ -280,6 +299,13 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		if now-last<0.7 then return end
 		last=now
 		clock(now)
+		if isMarket then
+			local anchor,cycle=root:GetAttribute("ClockAnchor"),root:GetAttribute("CycleSeconds")
+			if type(anchor)=="number" and type(cycle)=="number" then
+				local shift=World.shift(((now-anchor)%cycle)/cycle*24)
+				if root:GetAttribute("ValeShift")~=shift then root:SetAttribute("ValeShift",shift) end
+			end
+		end
 		for owner in pairs(homes) do rides.refreshVitals(owner) end
 		for owner,row in pairs(course) do
 			local p = trainingPosition(owner,row.horse,mountedActivities[row.activity]==true)
@@ -307,5 +333,5 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		end,
 	})
 end
-export type Pilot = typeof(new(nil :: never,nil :: never,nil :: never,false,nil :: never,nil :: never))
+export type Pilot = typeof(new(nil :: never,nil :: never,nil :: never,false,nil :: never,nil :: never,nil,nil))
 return table.freeze({new=new})

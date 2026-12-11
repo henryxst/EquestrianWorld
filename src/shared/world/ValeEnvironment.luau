@@ -5,19 +5,21 @@ local quality: {Quality} = {
 	{key="baixo",title="Baixa",rain=28,cloud=false,bloom=false,rays=false},
 	{key="medio",title="Média",rain=66,cloud=true,bloom=true,rays=false},
 	{key="alto",title="Alta",rain=120,cloud=true,bloom=true,rays=true},
+	{key="ultra",title="Ultra",rain=120,cloud=true,bloom=true,rays=true},
 }
 for _, row in ipairs(quality) do table.freeze(row) end
 table.freeze(quality)
 
 local choices=table.freeze({"auto","baixo","medio","alto"})
 local function resolve(requested: unknown, touch: boolean, engine: number): Quality
-	local limit=if engine>=1 and engine<=3 then 1 elseif engine<=6 and engine>=4 then 2 else 3
-	local rank=if requested=="baixo" then 1 elseif requested=="medio" then 2 elseif requested=="alto" then 3
+	local limit=if engine>=1 and engine<=3 then 1 elseif engine<=6 and engine>=4 then 2 elseif engine>=7 and engine<=8 then 3 else 4
+	local rank=if requested=="ultra" then 4 elseif requested=="baixo" then 1 elseif requested=="medio" then 2 elseif requested=="alto" then 3
 		elseif touch then 1 else 2
 	return quality[math.min(rank,limit)]
 end
 
-local function nextQuality(current: unknown): string
+local function nextQuality(current: unknown, extended: boolean?): string
+	if extended and current=="alto" then return "ultra" end
 	local index=if type(current)=="string" then table.find(choices,current) else nil
 	return if index and index<#choices then choices[index+1] else "auto"
 end
