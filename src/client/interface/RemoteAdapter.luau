@@ -8,13 +8,14 @@ local Model = require(Shared.interface.InterfaceModel)
 
 type Callback = (unknown, string?) -> ()
 
-local function new(): (Controller.Adapter, (()->()) -> (), () -> ())
+local function new(): (Controller.Adapter, (()->()) -> (), () -> (), ((Model.Route, string?) -> ()) -> ())
 	local pending: { [string]: Callback } = {}
 	local connections: { RBXScriptConnection } = {}
 	local events: RemoteEvent? = nil
 	local started = false
 	local destroyed = false
 	local refresh: (() -> ())? = nil
+	local navigate: ((Model.Route, string?) -> ())? = nil
 	local function connect(): boolean
 		if started then return events ~= nil end
 		local folder = ReplicatedStorage:FindFirstChild("EquestrianTransport")
@@ -37,7 +38,12 @@ local function new(): (Controller.Adapter, (()->()) -> (), () -> ())
 		table.insert(connections, updates.OnClientEvent:Connect(function(raw: unknown)
 			if type(raw) ~= "table" then return end
 			local envelope = raw :: { [string]: unknown }
-			if envelope.protocol == 1 and envelope.kind == "profile" and envelope.state == "ready" and refresh then refresh() end
+			if envelope.protocol ~= 1 then return end
+			if envelope.kind == "profile" and envelope.state == "ready" and refresh then refresh() end
+			local route = envelope.route
+			if envelope.kind == "navigate" and navigate and (route == "market" or route == "horses" or route == "exploration") then
+				navigate(route,if type(envelope.subject) == "string" then envelope.subject else nil)
+			end
 		end))
 		return true
 	end
@@ -81,11 +87,11 @@ local function new(): (Controller.Adapter, (()->()) -> (), () -> ())
 			end)
 		end,
 	}, function(callback) refresh = callback end, function()
-		destroyed, refresh = true, nil
+		destroyed, refresh, navigate = true, nil, nil
 		table.clear(pending)
 		for _, connection in ipairs(connections) do connection:Disconnect() end
 		table.clear(connections)
-	end
+	end, function(callback) navigate = callback end
 end
 
 return table.freeze({ new = new })

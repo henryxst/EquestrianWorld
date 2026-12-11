@@ -1,5 +1,9 @@
 # Equestrian World
 
+## Piloto do Vale · Fase 16
+
+A branch `dev/fase16-mundo-jogavel` amplia a fundação com o Vale dos Marchadores, cenário de 384 × 384 studs gerado no Studio, haras, vila, montaria provisória e trilha. A aprovação física ainda está pendente. [Matriz e evidências](docs/fase16-mundo.md) · [Windows e Studio](docs/teste-studio-fase16.md)
+
 Jogo equestre original para Roblox Studio, desenvolvido em Luau. A proposta combina exploração de campo, doma gradual, montaria e cuidado de cavalos com criação, genética, administração de haras e multiplayer. LCS: Equestre e Wild Horse Islands são referências de gênero. O mundo, os cavalos, os sistemas, a interface e os recursos visuais terão desenvolvimento próprio.
 
 A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. O desenvolvimento remoto acrescenta um registro de cavalos em memória, um inventário por jogador, catálogos iniciais e simulação de cuidados para cavalos. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
