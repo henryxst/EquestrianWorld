@@ -276,7 +276,7 @@ test("serializa e restaura registros com ordenação estável e estado salvo", f
 	assert(snapshot.schemaVersion == 1 and #snapshot.horses == 2)
 	assert(snapshot.horses[1].id == "a" and snapshot.horses[2].id == "z")
 
-	local state = { health = 95, energy = 12, experience = 73, trust = 6 }
+	local state = { health = 95, energy = 12, experience = 73, trust = 6, trainingReward = nil :: number? }
 	snapshot.horses[1] = withState(snapshot.horses[1], state)
 
 	local restored = HorseRegistry.new(dependencies({}), snapshot)

@@ -41,6 +41,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 
 `Genetics` implementa Extension, Agouti e potenciais simulados em Luau puro. `Breeding` deriva o pedigree do registro, consulta saúde e condição corporal, valida coberturas e persiste uma previsão genética por gestação. `BreedingService` integra as dependências do servidor. O registro usa o ID de gestação como chave de idempotência para o parto. Idade e parentesco permanecem no registro. Dimensões e maturação são projeções calculadas. Consulte os [contratos de genética e reprodução](genetica-reproducao.md) para regras, parâmetros, referências e restauração.
 
+## Treinamento e progressão
+
+`HorseTraining` combina catálogo, sessões, autorizações, curva de XP, habilidades adquiridas e avaliações lógicas. A conclusão prepara ganhos, confirma o esforço pelo `HorseCare` e usa a revisão premiada no `HorseRegistry` para bloquear duplicação após restauração. `TrainingService` injeta crescimento, genética e equipamento. [Contratos e simulação](treinamento-progressao.md)
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.

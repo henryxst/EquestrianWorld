@@ -9,8 +9,8 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 | 3 · Núcleo de cavalos | Criar, consultar, validar e restaurar um registro básico de cavalos em testes Luau. Validado remotamente antes da Etapa 4. |
 | 4 · Inventário e equipamentos | Catálogo piloto, pilhas, limites, compatibilidade, propriedade e equipamentos validados em Luau. Validado remotamente no incremento anterior. |
 | 5 · Saúde e cuidados | Simulação temporal, alimentação, hidratação, higiene e condições em recuperação validadas remotamente. Validado remotamente no incremento anterior. |
-| 6 · Genética e reprodução | Linhagem, herança, reprodução e crescimento validados em Luau com aleatoriedade reproduzível. Incremento atual em revisão. |
-| 7 · Treinamento e progressão | Testar curvas, limites, confiança e prevenção de recompensa repetida. |
+| 6 · Genética e reprodução | Linhagem, herança, reprodução e crescimento validados em Luau com aleatoriedade reproduzível. Validado remotamente no incremento anterior. |
+| 7 · Treinamento e progressão | Sessões, curvas, limites e idempotência validados em Luau, com simulação de seis perfis. Incremento atual em revisão. |
 | 8 · Economia | Testar saldo, histórico, preços e idempotência antes de implementar comércio. |
 | 9 · Captura e domesticação | Modelar encontros regionais e transições de medo, confiança e aquisição de propriedade. |
 | 10 · Haras e propriedades | Validar propriedade, baias, capacidade, melhorias e alocação de cavalos. |

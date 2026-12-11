@@ -31,6 +31,7 @@ export type HorseState = {
 	read health: number,
 	read energy: number,
 	read experience: number,
+	read trainingReward: number?,
 	read trust: number,
 }
 
@@ -62,6 +63,7 @@ export type Registry = {
 	read list: (ownerUserId: number) -> { Horse },
 	read snapshot: () -> Snapshot,
 	read commitCareVitals: (number, string, CareVitals, CareVitals, (() -> ())?) -> (),
+	read commitTraining: (number, string, CareVitals, CareVitals, number, number, number) -> (),
 }
 
 type Object = { [string]: unknown }
@@ -163,11 +165,12 @@ local function parseProfile(value: unknown, createdAt: number, id: string, hasBr
 	})
 end
 
-local function makeState(vitals: Object, experience: number): HorseState
+local function makeState(vitals: Object, experience: number, trainingReward: number?): HorseState
 	return table.freeze({
 		health = integer(vitals.health, 0, 100, "health"),
 		energy = integer(vitals.energy, 0, 100, "energy"),
 		experience = experience,
+		trainingReward = trainingReward,
 		trust = integer(vitals.trust, 0, 100, "trust"),
 	})
 end
@@ -183,7 +186,8 @@ local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 		createdAt = createdAt,
 		birthId = optionalIdentifier(input.birthId, "birthId"),
 		profile = parseProfile(input.profile, createdAt, id, hasBreed),
-		state = makeState(state, integer(state.experience, 0, MAX_SAFE_INTEGER, "experience")),
+		state = makeState(state, integer(state.experience, 0, MAX_SAFE_INTEGER, "experience"),
+			if state.trainingReward == nil then nil else integer(state.trainingReward, 1, MAX_SAFE_INTEGER, "trainingReward")),
 	})
 end
 
@@ -286,23 +290,44 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return register(ownerUserId, profile, birthId)
 	end
 
-	local function commitCareVitals(
-		ownerUserId: number, horseId: string, expected: CareVitals, vitals: CareVitals, consume: (() -> ())?
-	)
-		local horse = assert(get(ownerUserId, horseId), "cavalo inexistente ou de outro proprietário")
-		assert(rawequal(horse.state, expected), "estado do cavalo mudou")
-		local updated: Horse = table.freeze({
+	local function replaceState(horse: Horse, nextState: HorseState): Horse
+		return table.freeze({
 			id = horse.id,
 			ownerUserId = horse.ownerUserId,
 			createdAt = horse.createdAt,
 			birthId = horse.birthId,
 			profile = horse.profile,
-			state = makeState(object(vitals, "vitals"), horse.state.experience),
+			state = nextState,
 		})
+	end
+
+	local function current(ownerUserId: number, horseId: string, expected: CareVitals): Horse
+		local horse = assert(get(ownerUserId, horseId), "cavalo inexistente ou de outro proprietário")
+		assert(rawequal(horse.state, expected), "estado do cavalo mudou")
+		return horse
+	end
+
+	local function commitCareVitals(
+		ownerUserId: number, horseId: string, expected: CareVitals, vitals: CareVitals, consume: (() -> ())?
+	)
+		local horse = current(ownerUserId, horseId, expected)
+		local updated = replaceState(horse, makeState(object(vitals, "vitals"), horse.state.experience,
+			horse.state.trainingReward))
 		if consume then
 			consume()
 		end
 		byId[horseId] = updated
+	end
+
+	local function commitTraining(
+		ownerUserId: number, horseId: string, expected: CareVitals, vitals: CareVitals,
+		previousReward: number, sequence: number, gain: number
+	)
+		local horse = current(ownerUserId, horseId, expected)
+		assert((horse.state.trainingReward or 0) == previousReward, "recompensa de treino fora de sequência")
+		integer(sequence, previousReward + 1, MAX_SAFE_INTEGER, "sequence")
+		integer(gain, 0, MAX_SAFE_INTEGER - horse.state.experience, "experiência de treino")
+		byId[horseId] = replaceState(horse, makeState(object(vitals, "vitals"), horse.state.experience + gain, sequence))
 	end
 
 	local function list(ownerUserId: number): { Horse }
@@ -328,7 +353,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 
 	return table.freeze({
 		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
-		list = list, snapshot = snapshot, commitCareVitals = commitCareVitals,
+		list = list, snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
 	})
 end
 
