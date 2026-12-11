@@ -2,7 +2,9 @@
 
 ## Estado atual
 
-A Etapa 15 segue em `dev/auditoria-geral` sobre `6d3ca21` de `dev/contratos-3d-animacao`. Os PRs anteriores formam uma cadeia revisável, com simulação sem conflitos no dia da auditoria. Nenhum merge foi executado. [PR #13, base](https://github.com/henryxst/EquestrianWorld/pull/13) · [Auditoria e consolidação](docs/auditoria-geral.md)
+Os PRs #1–#14 foram integrados em `main` com commits de merge. A integração da árvore auditada termina em `8bac576ad3698275175c3eaecf1e31aa6a78d3f4`. A tag `v0.1.0-remote-foundation` é a referência do pacote final, incluindo este registro. A árvore de sistemas, testes e configurações permaneceu igual à versão auditada.
+
+A branch `backup/v0.1.0-auditoria` conserva o commit auditado `a8f22e991ae17bb83cd84f3faad48c624d2bb211`. O estado original de `main` era `742d8c2e70c863b200dfad5211cb5b0d5a39b799`. Para inspecionar ou recuperar a versão auditada em isolamento, faça `git fetch origin` e `git switch -c recuperacao/v0.1.0 origin/backup/v0.1.0-auditoria`. Se houver necessidade de desfazer uma mudança em `main`, prepare um PR de reversão em vez de reescrever a história. [Auditoria](docs/auditoria-geral.md) · [Guia Windows](docs/primeira-execucao.md)
 
 A auditoria corrigiu fechamento de sessão durante ações ou concessão, preservação de recibo na UI após uma resposta temporária, aceitação de rigs menores com anatomia essencial e validação dos manifestos equinos. Montaria física, captura espacial, comércio bilateral e competição pelo cliente continuam fechados no piloto. [Riscos e evidências](docs/riscos-e-pendencias.md) · [Matriz de requisitos](docs/matriz-requisitos.md)
 
@@ -28,4 +30,4 @@ Arquivos de build, testes, relatórios e fixtures são gerados em `build/` e fic
 
 ## Pendências e sequência
 
-O ambiente remoto executou Luau, validou estaticamente as APIs Roblox e repetiu o ensaio sintético no Blender. Windows, Roblox Studio, DataStore real, UIs em dispositivo, importação da égua, montagem real e desempenho em multiplayer permanecem pendentes. Revisar o PR antes de consolidar ou iniciar aquisição de ativos. Depois da aprovação, selecionar o modelo licenciado da Aurora, validar primeiro a sessão em memória no Studio e preparar a fatia de baia, piquete e trilha. [Windows e Studio](docs/primeira-execucao.md) · [Plano de produção](docs/plano-producao-visual.md)
+O ambiente remoto executou Luau, validou estaticamente as APIs Roblox e repetiu o ensaio sintético no Blender. Windows, Roblox Studio, DataStore real, UIs em dispositivo, importação da égua, montagem real e desempenho em multiplayer permanecem pendentes. Após autorização para a próxima fase, selecionar o modelo licenciado da Aurora, validar primeiro a sessão em memória no Studio e preparar a fatia de baia, piquete e trilha. [Windows e Studio](docs/primeira-execucao.md) · [Plano de produção](docs/plano-producao-visual.md)

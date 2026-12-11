@@ -11,7 +11,7 @@ luau --help
 git clone https://github.com/henryxst/EquestrianWorld.git
 Set-Location EquestrianWorld
 git fetch --prune origin
-git switch --track origin/dev/auditoria-geral
+git switch main
 git status --short --branch
 
 New-Item -ItemType Directory -Force build | Out-Null
@@ -26,7 +26,7 @@ Get-ChildItem tests -Filter *.test.luau | Sort-Object Name | ForEach-Object {
 }
 ```
 
-Se a branch já existir no clone, use `git switch dev/auditoria-geral`. Compare a revisão com o PR da auditoria. Para executar tudo em um comando com Python instalado, rode `py -3 scripts/verify.py`. A análise Roblox adicional admite `--lsp` e `--definitions` juntos. Use os tipos Roblox da versão compatível com o LSP. Para testar FBX, passe `--blender` com o executável local. O script gera os resultados em `build/audit`. [Automação](../scripts/verify.py) · [Luau Language Server](https://github.com/JohnnyMorganz/luau-lsp)
+A `main` contém a fundação consolidada. Use `git switch --detach v0.1.0-remote-foundation` se precisar reproduzir exatamente o pacote. O place gerado inclui scripts e contratos. A Aurora, o mapa e as animações definitivas aguardam produção. Para executar tudo em um comando com Python instalado, rode `py -3 scripts/verify.py`. A análise Roblox adicional admite `--lsp` e `--definitions` juntos. Use os tipos Roblox da versão compatível com o LSP. Para testar FBX, passe `--blender` com o executável local. O script gera os resultados em `build/audit`. [Automação](../scripts/verify.py) · [Luau Language Server](https://github.com/JohnnyMorganz/luau-lsp)
 
 ## Roteiro de primeira sessão
 
