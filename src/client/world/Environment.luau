@@ -1,48 +1,128 @@
 --!strict
 
-local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
-local Clock = require(game:GetService("ReplicatedStorage").EquestrianShared.world.WorldTime)
+local Lighting=game:GetService("Lighting")
+local Players=game:GetService("Players")
+local SoundService=game:GetService("SoundService")
+local Input=game:GetService("UserInputService")
+local Shared=game:GetService("ReplicatedStorage").EquestrianShared.world
+local Clock=require(Shared.WorldTime)
+local Looks=require(Shared.ValeEnvironment)
+local Audio=require(Shared.ValeAudioCatalog)
+local Vale=require(Shared.Vale)
+
+local function engineQuality(): number
+	local ok,result=pcall(function() return UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value end)
+	return if ok then result else 0
+end
+
 local function start(root: Instance)
-	local saved = { time = Lighting.ClockTime, brightness = Lighting.Brightness, outdoor = Lighting.OutdoorAmbient }
-	local air = Instance.new("Atmosphere")
-	air.Name, air.Color, air.Decay, air.Parent = "Atmosfera do Vale", Color3.fromRGB(202,218,229), Color3.fromRGB(109,101,97), Lighting
-	local rain = Instance.new("ParticleEmitter")
-	rain.Name, rain.Enabled, rain.EmissionDirection = "Chuva local", false, Enum.NormalId.Bottom
-	rain.Lifetime, rain.Speed, rain.Acceleration = NumberRange.new(0.8,1.2), NumberRange.new(34,44), Vector3.new(2,-26,0)
-	rain.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	rain.Size, rain.Transparency = NumberSequence.new(0.13), NumberSequence.new(0.38,0.86)
-	local plate = Instance.new("Part")
-	plate.Anchored, plate.CanCollide, plate.CanTouch, plate.CanQuery, plate.Transparency = true, false, false, false, 1
-	plate.Size, plate.Parent = Vector3.new(24,1,24), workspace
-	rain.Parent = plate
-	local profiles: { [string]: { number } } = {
-		sol = { 0.22, 3.0, 0 }, parcial = { 0.27, 2.65, 0 }, nublado = { 0.32, 2.1, 0 },
-		chuva = { 0.38, 1.9, 90 }, neblina = { 0.56, 2.1, 0 }, tempestade = { 0.45, 1.4, 160 },
-	}
-	local alive = true
+	local saved={time=Lighting.ClockTime,brightness=Lighting.Brightness,outdoor=Lighting.OutdoorAmbient}
+	local air=Instance.new("Atmosphere")
+	air.Name,air.Color,air.Decay,air.Density="Atmosfera do Vale",Color3.fromRGB(213,220,224),Color3.fromRGB(120,109,100),0.22
+	air.Parent=Lighting
+	local grade=Instance.new("ColorCorrectionEffect")
+	grade.Name,grade.Parent="Cor do Vale",Lighting
+	local bloom=Instance.new("BloomEffect")
+	bloom.Name,bloom.Threshold,bloom.Size,bloom.Intensity,bloom.Parent="Brilho difuso",1.68,20,0.10,Lighting
+	local rays=Instance.new("SunRaysEffect")
+	rays.Name,rays.Spread,rays.Intensity,rays.Parent="Luz rasante",0.68,0.03,Lighting
+
+	local clouds=Instance.new("Clouds")
+	clouds.Name,clouds.Color,clouds.Cover,clouds.Density="Nuvens do Vale",Color3.fromRGB(227,230,221),0.22,0.26
+	clouds.Parent=workspace.Terrain
+	local rain=Instance.new("ParticleEmitter")
+	rain.Name,rain.Enabled,rain.EmissionDirection="Chuva local",false,Enum.NormalId.Bottom
+	rain.Lifetime,rain.Speed,rain.Acceleration=NumberRange.new(0.42,0.70),NumberRange.new(36,47),Vector3.new(2,-22,0)
+	rain.Texture="rbxasset://textures/particles/sparkles_main.dds"
+	rain.Orientation, rain.Size, rain.Transparency=Enum.ParticleOrientation.VelocityParallel,
+		NumberSequence.new(0.08),NumberSequence.new(0.47,0.92)
+	local plate=Instance.new("Part")
+	plate.Anchored,plate.CanCollide,plate.CanTouch,plate.CanQuery,plate.Transparency=true,false,false,false,1
+	plate.Size,plate.Parent=Vector3.new(30,1,30),workspace
+	rain.Parent=plate
+
+	local ambient: {[string]:Sound}={}
+	if Audio.enabled then
+		for _, name in ipairs({"vento","chuva","agua","passaros","rural"}) do
+			local cue=Audio.get(name)
+			if cue then
+				local sound=Instance.new("Sound")
+				sound.Name,sound.SoundId,sound.Volume,sound.Looped,sound.Parent=name,cue.soundId,0,true,SoundService
+				ambient[name]=sound
+				sound:Play()
+			end
+		end
+	end
+
+	local alive=true
+	local cleaned=false
+	local ray=RaycastParams.new()
+	ray.RespectCanCollide=true
+	ray.FilterType=Enum.RaycastFilterType.Exclude
+	local function stop()
+		if cleaned then return end
+		cleaned,alive=true,false
+		for _, sound in pairs(ambient) do sound:Destroy() end
+		for _, object in ipairs({plate,clouds,air,grade,bloom,rays}) do object:Destroy() end
+		Lighting.ClockTime,Lighting.Brightness,Lighting.OutdoorAmbient=saved.time,saved.brightness,saved.outdoor
+	end
 	task.spawn(function()
+		local last=os.clock()
+		local settings=engineQuality()
+		local nextSettings=last+2
 		while alive and root.Parent do
-			local anchor, period = root:GetAttribute("ClockAnchor"), root:GetAttribute("CycleSeconds")
-			if type(anchor)=="number" and type(period)=="number" then Lighting.ClockTime = Clock.hour(workspace:GetServerTimeNow(),anchor,period) end
-			local state = root:GetAttribute("Weather")
-			local p: {number} = profiles[if type(state)=="string" then state else "sol"] or profiles.sol
-			local partial = math.clamp((math.cos((Lighting.ClockTime-12)*math.pi/12)+0.24)/1.24,0,1)
-			Lighting.Brightness += ((0.65+partial*(p[2]-0.65))-Lighting.Brightness)*0.16
-			Lighting.OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(74,89,120):Lerp(Color3.fromRGB(148,142,128),partial),0.1)
-			air.Density += (p[1]-air.Density)*0.12
-			local reduced = Players.LocalPlayer:GetAttribute("ValeReduceEffects") == true or game:GetService("UserInputService").TouchEnabled
-			rain.Rate, rain.Enabled = p[3]*(if reduced then 0.3 else 1), p[3]>0
-			local camera = workspace.CurrentCamera
-			if camera and rain.Enabled then plate.Position = camera.CFrame.Position+Vector3.new(0,12,0) end
+			local now=os.clock()
+			local dt=math.min(0.5,now-last)
+			last=now
+			if now>=nextSettings then settings=engineQuality();nextSettings=now+2 end
+			local player=Players.LocalPlayer
+			local quality=Looks.resolve(player:GetAttribute("ValeVisualQuality"),Input.TouchEnabled,settings)
+			local anchor,period=root:GetAttribute("ClockAnchor"),root:GetAttribute("CycleSeconds")
+			if type(anchor)=="number" and type(period)=="number" then
+				Lighting.ClockTime=Clock.hour(workspace:GetServerTimeNow(),anchor,period)
+			end
+			local look=Looks.weather(root:GetAttribute("Weather"))
+			local day,twilight=Looks.daylight(Lighting.ClockTime)
+			Lighting.Brightness=Looks.ease(Lighting.Brightness,0.52+day*(look.light-0.52),2.2,dt)
+			local cool,warm,neutral=Color3.fromRGB(112,134,173),Color3.fromRGB(234,190,151),Color3.fromRGB(166,161,145)
+			Lighting.OutdoorAmbient=Lighting.OutdoorAmbient:Lerp(cool:Lerp(neutral,day):Lerp(warm,twilight*0.25),1-math.exp(-dt*2))
+			air.Density=Looks.ease(air.Density,look.density,1.1,dt)
+			air.Haze=Looks.ease(air.Haze,look.haze,1.1,dt)
+			grade.Saturation=Looks.ease(grade.Saturation,look.saturation,1.4,dt)
+			grade.Contrast=Looks.ease(grade.Contrast,look.contrast,1.4,dt)
+			grade.TintColor=Color3.fromRGB(226,234,250):Lerp(Color3.fromRGB(255,255,248),day):Lerp(Color3.fromRGB(255,230,209),twilight*0.55)
+			bloom.Enabled,rays.Enabled,clouds.Enabled=quality.bloom,quality.rays,quality.cloud
+			rays.Intensity=day*(1-look.cover)*0.052
+			clouds.Cover=Looks.ease(clouds.Cover,look.cover,0.8,dt)
+			clouds.Density=Looks.ease(clouds.Density,look.cloudDensity,0.8,dt)
+			local camera=workspace.CurrentCamera
+			local outdoors=true
+			local body=player.Character
+			local focus=if body then body:GetPivot().Position elseif camera then camera.CFrame.Position else nil
+			if focus and (look.rain>0 or Audio.enabled) then
+				ray.FilterDescendantsInstances=if body then {body} else {}
+				outdoors=workspace:Raycast(focus,Vector3.new(0,18,0),ray)==nil
+			end
+			if camera and look.rain>0 then
+				if outdoors then plate.Position=camera.CFrame.Position+Vector3.new(0,9,0) end
+			end
+			rain.Rate=math.min(look.rain,quality.rain)
+			rain.Enabled=camera~=nil and outdoors and rain.Rate>0
+			for name, sound in pairs(ambient) do
+				local cue=Audio.get(name)
+				local weight=if name=="chuva" then look.rain/120*(if outdoors then 1 else 0.33)
+					elseif name=="passaros" then day*(1-look.cover)
+					elseif name=="agua" and focus then
+						1-math.clamp((math.min(math.abs(focus.X-Vale.river(focus.Z)),
+							(Vector2.new(focus.X-Vale.lake.x,focus.Z-Vale.lake.z)).Magnitude)-7)/32,0,1)
+					else if outdoors then 0.55 else 0.15
+				if cue then sound.Volume=Looks.ease(sound.Volume,cue.volume*weight,1.8,dt) end
+			end
 			task.wait(0.15)
 		end
+		stop()
 	end)
-	return function()
-		alive = false
-		plate:Destroy()
-		air:Destroy()
-		Lighting.ClockTime, Lighting.Brightness, Lighting.OutdoorAmbient = saved.time,saved.brightness,saved.outdoor
-	end
+	return stop
 end
-return table.freeze({ start = start })
+
+return table.freeze({start=start})
