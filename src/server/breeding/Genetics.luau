@@ -133,11 +133,22 @@ local function canInherit(child: Genome, sire: Genome, dam: Genome, spread: numb
 	return true
 end
 
+local function same(first: Genome, second: Genome): boolean
+	if first.extension.paternal ~= second.extension.paternal or first.extension.maternal ~= second.extension.maternal
+		or first.agouti.paternal ~= second.agouti.paternal or first.agouti.maternal ~= second.agouti.maternal then
+		return false
+	end
+	for _, key in ipairs(keys) do
+		if first.potential[key] ~= second.potential[key] then return false end
+	end
+	return true
+end
+
 local function size(genome: Genome): (number, number)
 	return genome.potential.heightCm, genome.potential.weightKg
 end
 
 return table.freeze({
 	validate = validate, phenotype = phenotype, founder = founder, cross = cross, canInherit = canInherit,
-	size = size, roll = roll,
+	size = size, roll = roll, same = same,
 })

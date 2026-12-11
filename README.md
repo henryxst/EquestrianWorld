@@ -25,8 +25,10 @@ luau tests/HorseCare.test.luau
 luau tests/Breeding.test.luau
 luau tests/HorseTraining.test.luau
 luau tests/Economy.test.luau
+luau tests/WildEncounters.test.luau
 luau scripts/simulate-training.luau
 luau scripts/simulate-economy.luau
+luau scripts/simulate-capture.luau
 ```
 
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
@@ -51,6 +53,7 @@ No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciad
 - [Genética, reprodução e crescimento](docs/genetica-reproducao.md)
 - [Treinamento, progressão e simulação](docs/treinamento-progressao.md)
 - [Economia, mercado e comércio](docs/economia-comercio.md)
+- [Exploração, captura e domesticação](docs/exploracao-domesticacao.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)

@@ -55,4 +55,8 @@ local function estimate(v: Valuation, options: ValuationConfig?): number
 	return math.clamp(math.floor((foundation + work + traits + other) * growth * welfare), cfg.minimum, cfg.maximum)
 end
 
-return table.freeze({ price = price, estimate = estimate })
+local function canSellCapture(acquiredAt: number, now: number, waitSeconds: number?): boolean
+	return now - acquiredAt >= (waitSeconds or 86400)
+end
+
+return table.freeze({ price = price, estimate = estimate, canSellCapture = canSellCapture })

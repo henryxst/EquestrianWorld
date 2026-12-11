@@ -128,7 +128,15 @@ local function new(config: Economy.Config?, capacity: number?, saved: Saves?, at
 			end
 			return false
 		end,
-		assertBreeding = breeding.assertTransferable,
+		assertBreeding = function(actor: number, id: string)
+			local horse = assert(registry.get(actor, id), "cavalo fora do plantel")
+			local origin = horse.captureOrigin
+			if origin then
+				assert(Rules.canSellCapture(origin.acquiredAt, clock.at) and breeding.getGenetics(actor, id)
+					and care.getBodyCondition(actor, id) ~= nil, "captura ainda indisponível para venda")
+			end
+			breeding.assertTransferable(actor, id)
+		end,
 		prepareRegistry = function(from, to, id, transaction)
 			local commit = registry.prepareTransfer(from, to, id, transaction)
 			return function()

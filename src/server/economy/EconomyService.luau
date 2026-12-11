@@ -30,7 +30,15 @@ local horseMarket = HorseMarket.new({
 		end
 		return false
 	end,
-	assertBreeding = Breeding.assertTransferable,
+	assertBreeding = function(owner: number, id: string)
+		local horse = assert(Registry.get(owner, id), "cavalo fora do plantel")
+		local origin = horse.captureOrigin
+		if origin then
+			assert(Rules.canSellCapture(origin.acquiredAt, os.time()) and Breeding.getGenetics(owner, id)
+				and Care.getBodyCondition(owner, id) ~= nil, "captura ainda indisponível para venda")
+		end
+		Breeding.assertTransferable(owner, id)
+	end,
 	prepareRegistry = Registry.prepareTransfer,
 	prepareBreeding = Breeding.prepareTransfer,
 })
