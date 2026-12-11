@@ -81,7 +81,7 @@ test("catálogo piloto versionado, válido e imutável", function()
 	local ids: { [string]: boolean } = {}
 	assert(ItemCatalog.version == 1)
 	local list = ItemCatalog.list()
-	assert(#list == 17)
+	assert(#list == 23)
 	for _, item in ipairs(list) do
 		assert(not ids[item.id] and ItemCatalog.get(item.id) == item)
 		assert(item.name ~= "" and item.description ~= "" and item.subcategory ~= "")
@@ -104,7 +104,7 @@ test("catálogo piloto versionado, válido e imutável", function()
 		assert(categories[category])
 	end
 	table.clear(list)
-	assert(#ItemCatalog.list() == 17)
+	assert(#ItemCatalog.list() == 23)
 end)
 
 test("cria inventário vazio e impede inicialização duplicada", function()

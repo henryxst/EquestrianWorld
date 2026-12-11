@@ -21,6 +21,12 @@ export type HorseProfile = {
 	read damId: string?,
 }
 
+export type CareVitals = {
+	read health: number,
+	read energy: number,
+	read trust: number,
+}
+
 export type HorseState = {
 	read health: number,
 	read energy: number,
@@ -52,6 +58,7 @@ export type Registry = {
 	read get: (ownerUserId: number, horseId: string) -> Horse?,
 	read list: (ownerUserId: number) -> { Horse },
 	read snapshot: () -> Snapshot,
+	read commitCareVitals: (number, string, CareVitals, CareVitals, (() -> ())?) -> (),
 }
 
 type Object = { [string]: unknown }
@@ -153,6 +160,15 @@ local function parseProfile(value: unknown, createdAt: number, id: string, hasBr
 	})
 end
 
+local function makeState(vitals: Object, experience: number): HorseState
+	return table.freeze({
+		health = integer(vitals.health, 0, 100, "health"),
+		energy = integer(vitals.energy, 0, 100, "energy"),
+		experience = experience,
+		trust = integer(vitals.trust, 0, 100, "trust"),
+	})
+end
+
 local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 	local input = object(value, "horse")
 	local id = identifier(input.id, "id")
@@ -163,12 +179,7 @@ local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 		ownerUserId = integer(input.ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId"),
 		createdAt = createdAt,
 		profile = parseProfile(input.profile, createdAt, id, hasBreed),
-		state = table.freeze({
-			health = integer(state.health, 0, 100, "health"),
-			energy = integer(state.energy, 0, 100, "energy"),
-			experience = integer(state.experience, 0, MAX_SAFE_INTEGER, "experience"),
-			trust = integer(state.trust, 0, 100, "trust"),
-		}),
+		state = makeState(state, integer(state.experience, 0, MAX_SAFE_INTEGER, "experience")),
 	})
 end
 
@@ -219,6 +230,24 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return nil
 	end
 
+	local function commitCareVitals(
+		ownerUserId: number, horseId: string, expected: CareVitals, vitals: CareVitals, consume: (() -> ())?
+	)
+		local horse = assert(get(ownerUserId, horseId), "cavalo inexistente ou de outro proprietário")
+		assert(rawequal(horse.state, expected), "estado do cavalo mudou")
+		local updated: Horse = table.freeze({
+			id = horse.id,
+			ownerUserId = horse.ownerUserId,
+			createdAt = horse.createdAt,
+			profile = horse.profile,
+			state = makeState(object(vitals, "vitals"), horse.state.experience),
+		})
+		if consume then
+			consume()
+		end
+		byId[horseId] = updated
+	end
+
 	local function list(ownerUserId: number): { Horse }
 		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
 		local horses: { Horse } = {}
@@ -240,7 +269,9 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return { schemaVersion = SCHEMA_VERSION, horses = sortById(horses) }
 	end
 
-	return table.freeze({ create = create, get = get, list = list, snapshot = snapshot })
+	return table.freeze({
+		create = create, get = get, list = list, snapshot = snapshot, commitCareVitals = commitCareVitals,
+	})
 end
 
 return table.freeze({ new = new })

@@ -5,10 +5,10 @@ O catálogo público em `src/shared/catalog/ItemCatalog.luau` define tipos de it
 | Grupo | Itens piloto | Subcategorias previstas |
 | --- | --- | --- |
 | Equipamento equino | Sela de trilha, sela para Marchador, cabeçada de couro, manta de algodão e cabresto de corda | Selas, cabeçadas, rédeas, cabrestos, mantas, estribos, barrigueiras, caneleiras, proteções e acessórios. |
-| Alimentação | Feno, aveia e maçã | Feno, capim, ração, aveia, cenoura, maçã e suplementos. |
-| Cuidados | Escova macia e limpador de casco | Escovas, raspadeiras, limpadores de casco, shampoo, higiene e itens veterinários. |
+| Alimentação | Feno, capim, ração, aveia, cenoura, maçã e suplemento | Feno, capim, ração, aveia, cenoura, maçã e suplementos. |
+| Cuidados | Escova macia, limpador de casco e kit de cuidados | Escovas, raspadeiras, limpadores de casco, shampoo, higiene e itens veterinários. |
 | Equipamento do cavaleiro | Capacete de trilha, chapéu de campo e botas de montaria | Capacetes, botas, luvas, calças, camisas e chapéus. |
-| Outros | Madeira, couro, martelo e pano de limpeza | Recursos, materiais, ferramentas e consumíveis. |
+| Outros | Madeira, couro, martelo, pano de limpeza e porção de água | Recursos, materiais, ferramentas e consumíveis. |
 
 ## Inventário em memória
 
@@ -42,13 +42,17 @@ Cada slot aceita uma instância por cavalo ou cavaleiro. Com `replace = true`, a
 
 Slots equinos ativos no piloto são `saddle`, `bridle`, `saddle_pad` e `halter`. Os demais candidatos à integração visual são `reins`, `stirrups`, `girth`, `leg_boots`, `protection` e `horse_accessory`. Para o cavaleiro, o piloto usa `head` e `feet`, com `hands`, `legs` e `torso` previstos. Capacete e chapéu compartilham `head`. Os nomes são chaves lógicas para futura resolução de modelos e attachments.
 
+## Consumo pelo serviço de cuidados
+
+`getIndividual(owner, instanceId)` consulta uma ferramenta individual disponível na bolsa. Os [cuidados do cavalo](saude-e-cuidados.md) usam a consulta para ferramentas reutilizáveis e `remove` para consumíveis. Na Etapa 5, seis definições foram adicionadas ao catálogo, mantendo a leitura dos snapshots versão 1.
+
 ## Snapshot e integrações futuras
 
 `snapshot(owner)` emite tabelas versionadas com proprietário, capacidade, pilhas e instâncias, incluindo localização e durabilidade. `restore(owner, snapshot)` aceita apenas um inventário ainda ausente e valida versão do esquema, versão do catálogo, proprietário, limites, formato, localização, IDs e slots. O registro de cavalos do servidor precisa ser carregado primeiro. Uma rejeição preserva os inventários ativos e deixa o proprietário apto a receber um snapshot válido. A versão inicial é 1 para esquema e catálogo. Mudanças incompatíveis exigirão migração explícita.
 
 | Integração futura | Ponto de ligação |
 | --- | --- |
-| Saúde, alimentação e higiene | Consultar, validar e consumir estoque por tipo ou ID. Definir efeitos e desgaste no módulo responsável. |
+| Saúde, alimentação e higiene | Consultar e consumir estoque em cuidados, conforme o contrato acima. O desgaste continua para integração futura. |
 | Treinamento | Consultar os IDs de itens equipados no cavalo e no cavaleiro. |
 | Economia e comércio | Usar IDs estáveis e a sinalização de comércio. Coordenar concessão, remoção e compensação no servidor. Uma transferência futura de cavalo deve resolver seus equipamentos antes de mudar o proprietário. |
 | Haras | Modelar armazenamento e transferências como casos de uso futuros. A capacidade atual pertence à bolsa do jogador. |

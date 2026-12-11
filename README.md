@@ -2,7 +2,7 @@
 
 Jogo equestre original para Roblox Studio, desenvolvido em Luau. A proposta combina exploração de campo, doma gradual, montaria e cuidado de cavalos com criação, genética, administração de haras e multiplayer. LCS: Equestre e Wild Horse Islands são referências de gênero. O mundo, os cavalos, os sistemas, a interface e os recursos visuais terão desenvolvimento próprio.
 
-A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. O desenvolvimento remoto acrescenta um registro de cavalos em memória, um inventário por jogador e catálogos iniciais de raças e itens. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
+A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. O desenvolvimento remoto acrescenta um registro de cavalos em memória, um inventário por jogador, catálogos iniciais e simulação de cuidados para cavalos. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
 
 ## Estrutura
 
@@ -21,8 +21,10 @@ Use o Luau CLI 0.749 a partir da raiz do repositório.
 ```sh
 luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
+luau tests/HorseCare.test.luau
 luau-analyze src/shared/catalog/BreedCatalog.luau src/server/horses/HorseRegistry.luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
+luau tests/HorseCare.test.luau
 ```
 
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
@@ -43,6 +45,7 @@ No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciad
 - [GDD](docs/gdd.md)
 - [Arquitetura](docs/arquitetura.md)
 - [Contratos de inventário e equipamentos](docs/inventario-equipamentos.md)
+- [Contratos de saúde e cuidados](docs/saude-e-cuidados.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)

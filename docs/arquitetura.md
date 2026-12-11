@@ -33,6 +33,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 
 `ItemCatalog` publica definições versionadas. `Inventory` concentra as operações de estoque, equipamento e restauração em Luau puro para que a alteração de slot e a devolução à bolsa ocorram juntas. `InventoryService` conecta os GUIDs do Roblox e consulta a propriedade e a raça pelo `HorseRegistryService`. Cada instância tem uma localização única, e slots equinos usam o ID lógico do cavalo. Consulte os [contratos de inventário e equipamentos](inventario-equipamentos.md) para a API, os limites, a versão do snapshot e os slots de integração visual.
 
+## Saúde, alimentação e cuidados
+
+`HorseCare` simula necessidades, condições e recuperação sob demanda em Luau puro. `HorseCareService` conecta o relógio, aleatoriedade, registro de cavalos e inventário. O `HorseRegistry` publica saúde, energia e confiança com substituição de registros imutáveis. O snapshot de cuidados guarda os demais campos, histórico e sequência. A confirmação rejeita vitais desatualizados antes de consumir estoque. Consulte os [contratos de saúde e cuidados](saude-e-cuidados.md) para parâmetros, ações e restauração.
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.
