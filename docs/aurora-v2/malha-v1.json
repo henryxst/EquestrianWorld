@@ -1,0 +1,102 @@
+{
+  "blender": "4.3.2",
+  "unit_system": "METRIC",
+  "scale_length": 1.0,
+  "fps": 24.0,
+  "meshes": {
+    "geom0": {
+      "vertices": 6612,
+      "triangles": 6447,
+      "degenerate_triangles": 28,
+      "coincident_vertices": 3403,
+      "dimensions": [
+        0.24908411502838135,
+        1.0029897689819336,
+        0.8289655447006226
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "missing_material_faces": 0,
+      "rig": null,
+      "unweighted": 0,
+      "over_limit": 0,
+      "non_normalized": 0,
+      "other_weight_entries": 0
+    }
+  },
+  "rigs": {},
+  "attachments": {},
+  "textures": {
+    "Image_0": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    },
+    "Image_1": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    }
+  },
+  "actions": {},
+  "file": "bay-mangalarga-mare-detailed.glb",
+  "sha256": "bc8ac7b6378a4c48dee77f095173ab37defe7458cbde6336877457cb8bcfafe1",
+  "blender_bounds": [
+    [
+      -0.12454205751419067,
+      -0.5014948844909668,
+      0.0
+    ],
+    [
+      0.12454205751419067,
+      0.5014948844909668,
+      0.8289655447006226
+    ]
+  ],
+  "blender_front_user_verified": "-Y",
+  "glb_up": "+Y",
+  "glb_counts": {
+    "meshes": 1,
+    "materials": 1,
+    "images": 2,
+    "skins": 0,
+    "animations": 0
+  },
+  "images_in_blender": [
+    {
+      "name": "Image_0",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "Image_1",
+      "pixels": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "withers_point": null,
+  "ground_z_bounds_only": 0.0,
+  "withers_height_in_input_units": null,
+  "orientation_basis": "Front supplied by reviewer; bounding box base is a ground estimate."
+}

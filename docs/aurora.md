@@ -1,6 +1,6 @@
 # Aurora · Plano de produção
 
-Aurora é a égua piloto Mangalarga Marchador adulta, com especialização em marcha picada. A aparência deve preservar anatomia realista e movimento natural. Altura, peso, pelagem, marcas e medidas individuais aguardam aprovação. Ao aprovar o ativo, guardar uma ficha com autoria, origem e licença das referências e da malha, dimensões, frente e escala no Blender e no Studio, versões das ferramentas, inventário de ossos e clipes aprovados.
+Aurora é a égua piloto Mangalarga Marchador adulta, com especialização em marcha picada. A aparência deve preservar anatomia realista e movimento natural. A ficha experimental indica 1,60 m de cernelha, pelagem castanha, crina e cauda longas e pretas. Peso, pedigree, marcas definitivas e medidas do ativo ainda aguardam validação. Ao aprovar o ativo, guardar uma ficha com autoria, origem e licença das referências e da malha, dimensões, frente e escala no Blender e no Studio, versões das ferramentas, inventário de ossos e clipes aprovados.
 
 ## 1. Referências e anatomia
 
@@ -48,3 +48,5 @@ Importe primeiro a malha e os clipes piloto de repouso, passo, marcha picada, pa
 Se a marcha deslizar, confira o passo medido, o tempo do ciclo e o movimento físico antes de retocar as chaves. Se houver coluna ou membro invertido, compare rest pose, bone roll e pole targets e refaça o bake na cópia. Se o clipe se deslocar no tempo, compare quadros inicial e final e os FPS. Se o ponto da sela desaparecer na importação, recrie o attachment a partir do mapa e compare sua orientação antes de avançar. Reabra os portões afetados e registre a nova evidência. [Pipeline, catálogo, erros e critérios](pipeline-3d.md) · [Rig e montaria](contratos-3d.md)
 
 O cadastro inicial do piloto usa valores lógicos de jogo. A ficha física e a pelagem de produção dependem de referências autorizadas. O manifesto da Aurora permanece pendente. A ficha individual, a aquisição ou modelagem, o rig real, o skinning, a gravação autorizada, os clipes, a importação e a montaria são etapas de produção sujeitas a revisão.
+
+A [revisão experimental V2](aurora-v2.md) preserva a V1 e registra por que a geração V2 não passou pelo portão de anatomia.

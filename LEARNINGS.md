@@ -12,3 +12,14 @@
 - A resposta de indisponibilidade a uma nova consulta não resolve a situação da solicitação original cujo retorno se perdeu. Conservar a intenção e o identificador até a resposta conclusiva. [Cenários de interface](tests/InterfaceExperience.test.luau)
 - Confirmamos que a 513ª ação nova do perfil é recusada, inclusive após a restauração. O mesmo recibo anterior ainda é reconhecido sem aplicar uma nova mutação. A retenção exige preservar essa propriedade. [Limites de persistência](docs/riscos-e-pendencias.md)
 - O conjunto de referência de 46 ossos é reproduzível no fixture. Um rig recebido pode omitir detalhes previstos e manter a cadeia semântica essencial e os pontos de attachments. [Auditoria de assets](docs/matriz-requisitos.md)
+
+## Aurora V2 experimental
+
+- Em 11 de dezembro de 2026, a escultura reproduziu cavaleiro e arreios da imagem mesmo com exclusão escrita no prompt. O render do GLB confirma que a foto fornecida dominou a composição. Uma futura referência de geração deve mostrar somente a égua, parada e com os quatro cascos visíveis.
+- Blender 4.3.2 neste ambiente não suporta OpenImageDenoise. O render em Cycles CPU com denoise desligado permitiu registrar as vistas reais. A medição do arquivo e a orientação conferida nas vistas são evidência separada da altura anatômica.
+- A operação apresentada como escultura de 8 Cubes com imagem fornecida foi seguida por queda observada de 19 no saldo. Tratar o saldo e a descrição como evidências distintas e confirmar o custo total antes de uma futura geração. [Relatório Aurora V2](docs/aurora-v2.md)
+
+## Aurora · revisão local
+
+- A inspeção de conectividade no Blender confirmou que cavalo, cavaleiro e arreios pertenciam ao maior componente da V2. Usar a V1 nua como doadora evitou que a remoção do cavaleiro exigisse inventar a anatomia encoberta. A transferência local da garupa da V2 e as restrições de topologia ficaram documentadas no [relatório da revisão](docs/aurora-revisao.md).
+- Rasterizar as coordenadas da superfície no UV permitiu pintar olhos, focinho e cauda sem remapear a pelagem inteira. Propagar cores de borda por três texels limita vazamentos em regiões modificadas do atlas. A inspeção do GLB reimportado foi a evidência de preservação da cor e rugosidade.

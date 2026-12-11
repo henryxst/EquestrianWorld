@@ -1,0 +1,102 @@
+{
+  "blender": "4.3.2",
+  "unit_system": "METRIC",
+  "scale_length": 1.0,
+  "fps": 24.0,
+  "meshes": {
+    "geom0": {
+      "vertices": 6644,
+      "triangles": 6350,
+      "degenerate_triangles": 8,
+      "coincident_vertices": 3443,
+      "dimensions": [
+        1.0027521848678589,
+        0.27896279096603394,
+        0.8944485187530518
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "missing_material_faces": 0,
+      "rig": null,
+      "unweighted": 0,
+      "over_limit": 0,
+      "non_normalized": 0,
+      "other_weight_entries": 0
+    }
+  },
+  "rigs": {},
+  "attachments": {},
+  "textures": {
+    "Image_0": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    },
+    "Image_1": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    }
+  },
+  "actions": {},
+  "file": "aurora-image-guided.glb",
+  "sha256": "953b7f446e1f26f989813eca0f072524da29e848eecd3b0256cd8d964149e9c8",
+  "blender_bounds": [
+    [
+      -0.5013760924339294,
+      -0.13948139548301697,
+      0.0
+    ],
+    [
+      0.5013760924339294,
+      0.13948139548301697,
+      0.8944485187530518
+    ]
+  ],
+  "blender_front_user_verified": "+X",
+  "glb_up": "+Y",
+  "glb_counts": {
+    "meshes": 1,
+    "materials": 1,
+    "images": 2,
+    "skins": 0,
+    "animations": 0
+  },
+  "images_in_blender": [
+    {
+      "name": "Image_0",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "Image_1",
+      "pixels": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "withers_point": null,
+  "ground_z_bounds_only": 0.0,
+  "withers_height_in_input_units": null,
+  "orientation_basis": "Front supplied by reviewer; bounding box base is a ground estimate."
+}

@@ -1,0 +1,131 @@
+{
+  "blender": "4.3.2",
+  "unit_system": "METRIC",
+  "scale_length": 1.0,
+  "fps": 24.0,
+  "meshes": {
+    "geom0": {
+      "vertices": 6577,
+      "triangles": 6384,
+      "degenerate_triangles": 0,
+      "coincident_vertices": 3300,
+      "dimensions": [
+        1.0045109987258911,
+        0.3026123046875,
+        0.8166791200637817
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": [
+        "Material_0"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "missing_material_faces": 0,
+      "rig": null,
+      "unweighted": 0,
+      "over_limit": 0,
+      "non_normalized": 0,
+      "other_weight_entries": 0
+    }
+  },
+  "rigs": {},
+  "attachments": {},
+  "textures": {
+    "Image_0": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    },
+    "Image_1": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "missing": false,
+      "path": ""
+    }
+  },
+  "actions": {},
+  "file": "aurora-v2-thrixel.glb",
+  "sha256": "5a12a5d591cce3b3326906922e95dcd60d954f490801a65347113612c211f940",
+  "blender_bounds": [
+    [
+      -0.5022554993629456,
+      -0.15130615234375,
+      0.0
+    ],
+    [
+      0.5022554993629456,
+      0.15130615234375,
+      0.8166791200637817
+    ]
+  ],
+  "blender_front_user_verified": "-X",
+  "glb_up": "+Y",
+  "glb_counts": {
+    "meshes": 1,
+    "materials": 1,
+    "images": 2,
+    "skins": 0,
+    "animations": 0
+  },
+  "images_in_blender": [
+    {
+      "name": "Image_0",
+      "pixels": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "Image_1",
+      "pixels": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "withers_point": null,
+  "ground_z_bounds_only": 0.0,
+  "withers_height_in_input_units": null,
+  "orientation_basis": "Front supplied by reviewer; bounding box base is a ground estimate.",
+  "fbx_roundtrip": {
+    "file": "technical.fbx",
+    "triangles": 6384,
+    "max_dimension_delta": 0.0,
+    "material_slots": 1,
+    "uv_layers": [
+      "UVMap"
+    ],
+    "textures": {
+      "Image_0": {
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "packed": true,
+        "missing": false,
+        "path": "technical.fbm"
+      },
+      "Image_0.001": {
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "packed": true,
+        "missing": false,
+        "path": "technical.fbm"
+      }
+    }
+  }
+}
