@@ -1,0 +1,29 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local HorseRegistryService = require(script.Parent.Parent.horses.HorseRegistryService)
+local HorseCareService = require(script.Parent.Parent.care.HorseCareService)
+local BreedCatalog = require(ReplicatedStorage.EquestrianShared.catalog.BreedCatalog)
+local Genetics = require(script.Parent.Genetics)
+local Breeding = require(script.Parent.Breeding)
+
+local random = Random.new()
+
+return Breeding.new({
+	now = os.time,
+	random = function(): number return random:NextNumber() end,
+	generateId = function(): string return HttpService:GenerateGUID(false) end,
+	get = HorseRegistryService.get,
+	listIds = function(owner: number): { string }
+		local ids: { string } = {}
+		for _, horse in ipairs(HorseRegistryService.list(owner)) do table.insert(ids, horse.id) end
+		return ids
+	end,
+	getBirth = HorseRegistryService.getBirth,
+	createFoal = HorseRegistryService.createFoal,
+	getBodyCondition = HorseCareService.getBodyCondition,
+	allowsCoat = BreedCatalog.allowsBreedingCoat,
+	genetics = Genetics,
+})

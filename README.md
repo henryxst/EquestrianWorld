@@ -22,9 +22,11 @@ Use o Luau CLI 0.749 a partir da raiz do repositório.
 luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
 luau tests/HorseCare.test.luau
+luau tests/Breeding.test.luau
 luau-analyze src/shared/catalog/BreedCatalog.luau src/server/horses/HorseRegistry.luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
 luau tests/HorseCare.test.luau
+luau tests/Breeding.test.luau
 ```
 
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
@@ -46,6 +48,7 @@ No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciad
 - [Arquitetura](docs/arquitetura.md)
 - [Contratos de inventário e equipamentos](docs/inventario-equipamentos.md)
 - [Contratos de saúde e cuidados](docs/saude-e-cuidados.md)
+- [Genética, reprodução e crescimento](docs/genetica-reproducao.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)
