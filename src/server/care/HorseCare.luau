@@ -388,6 +388,12 @@ local function new(deps: Dependencies, options: Config?)
 		return assess(state, horse.state)
 	end
 
+	local function getBodyCondition(owner: number, horseId: string): number?
+		ownedHorse(owner, horseId)
+		local state = care[horseId]
+		return if state then state.needs.bodyCondition / cfg.needMax * 100 else nil
+	end
+
 	local function get(owner: number, horseId: string): Assessment
 		local horse = ownedHorse(owner, horseId)
 		return assess(stateFor(horseId), horse.state)
@@ -553,7 +559,7 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	return table.freeze({
-		create = create, get = get, advance = advance, act = act, snapshot = snapshot, restore = restore,
+		create = create, get = get, getBodyCondition = getBodyCondition, advance = advance, act = act, snapshot = snapshot, restore = restore,
 	})
 end
 

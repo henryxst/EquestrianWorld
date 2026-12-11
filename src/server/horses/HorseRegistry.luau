@@ -38,6 +38,7 @@ export type Horse = {
 	read id: string,
 	read ownerUserId: number,
 	read createdAt: number,
+	read birthId: string?,
 	read profile: HorseProfile,
 	read state: HorseState,
 }
@@ -55,6 +56,8 @@ export type Dependencies = {
 
 export type Registry = {
 	read create: (ownerUserId: number, profile: HorseProfile) -> Horse,
+	read createFoal: (number, string, HorseProfile) -> Horse,
+	read getBirth: (number, string) -> Horse?,
 	read get: (ownerUserId: number, horseId: string) -> Horse?,
 	read list: (ownerUserId: number) -> { Horse },
 	read snapshot: () -> Snapshot,
@@ -178,6 +181,7 @@ local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 		id = id,
 		ownerUserId = integer(input.ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId"),
 		createdAt = createdAt,
+		birthId = optionalIdentifier(input.birthId, "birthId"),
 		profile = parseProfile(input.profile, createdAt, id, hasBreed),
 		state = makeState(state, integer(state.experience, 0, MAX_SAFE_INTEGER, "experience")),
 	})
@@ -195,9 +199,16 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 	local now = dependencies.now
 	local hasBreed = dependencies.hasBreed
 	local byId: { [string]: Horse? } = {}
+	local byBirthId: { [string]: string? } = {}
 
 	local function insert(horse: Horse)
 		assert(byId[horse.id] == nil, "id de cavalo duplicado")
+		local birthId = horse.birthId
+		if birthId then
+			assert(byBirthId[birthId] == nil, "birthId de cavalo duplicado")
+			assert(horse.profile.sireId and horse.profile.damId, "nascimento sem progenitores")
+			byBirthId[birthId] = horse.id
+		end
 		byId[horse.id] = horse
 	end
 
@@ -209,14 +220,33 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		end
 	end
 
-	local function create(ownerUserId: number, profile: HorseProfile): Horse
+	local function register(ownerUserId: number, profile: HorseProfile, birthId: string?): Horse
 		local horse = parseHorse({
 			id = generateId(),
 			ownerUserId = ownerUserId,
 			createdAt = now(),
+			birthId = birthId,
 			profile = profile,
 			state = { health = 100, energy = 100, experience = 0, trust = 0 },
 		}, hasBreed)
+		if birthId then
+			local pending: { string } = {
+				assert(horse.profile.sireId, "nascimento sem pai"), assert(horse.profile.damId, "nascimento sem mãe"),
+			}
+			local seen: { [string]: boolean } = {}
+			while #pending > 0 do
+				local parentId = assert(table.remove(pending))
+				assert(parentId ~= horse.id, "ciclo de linhagem no nascimento")
+				if not seen[parentId] then
+					seen[parentId] = true
+					local parent = byId[parentId]
+					if parent then
+						if parent.profile.sireId then table.insert(pending, parent.profile.sireId) end
+						if parent.profile.damId then table.insert(pending, parent.profile.damId) end
+					end
+				end
+			end
+		end
 		insert(horse)
 		return horse
 	end
@@ -230,6 +260,32 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return nil
 	end
 
+	local function create(ownerUserId: number, profile: HorseProfile): Horse
+		return register(ownerUserId, profile, nil)
+	end
+
+	local function getBirth(ownerUserId: number, birthId: string): Horse?
+		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		local id = byBirthId[identifier(birthId, "birthId")]
+		return if id then get(ownerUserId, id) else nil
+	end
+
+	local function createFoal(ownerUserId: number, birthId: string, profile: HorseProfile): Horse
+		local existing = getBirth(ownerUserId, birthId)
+		if existing then
+			assert(existing.profile.sireId == profile.sireId and existing.profile.damId == profile.damId
+				and existing.profile.sex == profile.sex and existing.profile.coatId == profile.coatId
+				and existing.profile.breedId == profile.breedId, "birthId pertence a outro nascimento")
+			return existing
+		end
+		assert(byBirthId[birthId] == nil, "birthId de cavalo duplicado")
+		local sire = assert(get(ownerUserId, assert(profile.sireId, "nascimento sem pai")), "pai fora do plantel")
+		local dam = assert(get(ownerUserId, assert(profile.damId, "nascimento sem mãe")), "mãe fora do plantel")
+		assert(sire.profile.sex == "stallion" and dam.profile.sex == "mare", "sexos dos progenitores incompatíveis")
+		assert(profile.bornAt > sire.profile.bornAt and profile.bornAt > dam.profile.bornAt, "idade do potro incompatível")
+		return register(ownerUserId, profile, birthId)
+	end
+
 	local function commitCareVitals(
 		ownerUserId: number, horseId: string, expected: CareVitals, vitals: CareVitals, consume: (() -> ())?
 	)
@@ -239,6 +295,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			id = horse.id,
 			ownerUserId = horse.ownerUserId,
 			createdAt = horse.createdAt,
+			birthId = horse.birthId,
 			profile = horse.profile,
 			state = makeState(object(vitals, "vitals"), horse.state.experience),
 		})
@@ -270,7 +327,8 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 	end
 
 	return table.freeze({
-		create = create, get = get, list = list, snapshot = snapshot, commitCareVitals = commitCareVitals,
+		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
+		list = list, snapshot = snapshot, commitCareVitals = commitCareVitals,
 	})
 end
 
