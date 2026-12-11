@@ -40,6 +40,7 @@ export type Dependencies = {
 	read birth: (number, string) -> string,
 	read inspectHorse: (number, string) -> AnimalSummary,
 	read worth: (number, string) -> number,
+	read reputation: ((string) -> number)?,
 	read finance: (number) -> { income: number, expenses: number, balance: number },
 }
 
@@ -593,6 +594,7 @@ local function new(deps: Dependencies, options: Config?)
 			id = p.id, owner = p.owner, name = p.name, kind = p.kind, region = p.region, createdAt = p.createdAt,
 			level = p.level, area = area, capacity = totals, facilities = facilities, allocations = assignments,
 			storageUsed = deps.warehouseUsage(owner), stock = deps.stockSummary(owner), young = young, pregnancies = pregnancies,
+			reputation = if deps.reputation then deps.reputation(p.id) else 0,
 			inTraining = training, needsCare = attention, unassigned = unassigned, livestockWorth = worth,
 			improvementsWorth = improvementsWorth, estimatedAssets = worth + finance.balance + improvementsWorth,
 			administrativeStatus = if maintenanceDue then "maintenance_due" else "active", finance = finance, history = history, roles = table.clone(p.roles),
@@ -696,6 +698,10 @@ local function new(deps: Dependencies, options: Config?)
 
 	return table.freeze({
 		grant = grant, buy = buy, configure = configure, setRole = setRole, visit = visit,
+		findId = function(owner: number): string?
+			local property = properties[validOwner(owner)]
+			return if property then property.id else nil
+		end,
 		dashboard = dashboard, allocate = allocate, moveStorage = moveStorage, feed = feed, graze = graze,
 		rest = rest, veterinary = veterinary, startTraining = startTraining, attemptBreeding = attemptBreeding, registerBirth = registerBirth,
 		snapshot = snapshot, restore = restore,

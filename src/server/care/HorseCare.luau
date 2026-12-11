@@ -68,7 +68,7 @@ export type Assessment = {
 	canWork: boolean,
 }
 
-export type Snapshot = { schemaVersion: number, ownerUserId: number, horseId: string, state: State }
+export type Snapshot = { schemaVersion: number, ownerUserId: number, horseId: string, state: State, competitionEfforts: { [string]: string }? }
 
 type Object = { [string]: unknown }
 type Food = { satiety: number, energy: number, maxPortions: number, minFitness: number }
@@ -361,6 +361,7 @@ local function new(deps: Dependencies, options: Config?)
 	integer(cfg.offlineCapSeconds, cfg.tickSeconds, 21600, "offlineCapSeconds")
 	integer(cfg.needMax, 50, 100, "needMax")
 	integer(cfg.historyLimit, 1, 100, "historyLimit")
+	local competitionEfforts: { [string]: { [string]: string }? } = {}
 	local care: { [string]: State? } = {}
 
 	local function now(): number
@@ -591,9 +592,34 @@ local function new(deps: Dependencies, options: Config?)
 		return commit(owner, horseId, horse, state, vitals, consume)
 	end
 
+	local function applyCompetition(owner: number, horseId: string, event: string, energy: number, fatigue: number)
+		identifier(event, "evento")
+		integer(energy, 1, 22, "energia de prova")
+		integer(fatigue, 1, 18, "fadiga de prova")
+		local horse = ownedHorse(owner, horseId)
+		local receipts = competitionEfforts[horseId] or {}
+		local fingerprint = string.format("%d_%d", energy, fatigue)
+		local previous = receipts[event]
+		if previous then
+			assert(previous == fingerprint, "esforço divergente da competição")
+			return
+		end
+		local state = copyState(stateFor(horseId))
+		local vitals = { health = horse.state.health, energy = horse.state.energy, trust = horse.state.trust }
+		simulate(state, vitals, now(), "shelter", cfg)
+		vitals.energy = math.max(0, vitals.energy - energy)
+		state.needs.fatigue = math.min(cfg.needMax, state.needs.fatigue + math.floor(fatigue * cfg.needMax / 100))
+		state.resting = false
+		commit(owner, horseId, horse, state, vitals, nil)
+		receipts[event] = fingerprint
+		competitionEfforts[horseId] = receipts
+	end
+
 	local function snapshot(owner: number, horseId: string): Snapshot
 		ownedHorse(owner, horseId)
-		return { schemaVersion = SCHEMA_VERSION, ownerUserId = owner, horseId = horseId, state = copyState(stateFor(horseId)) }
+		local receipts = competitionEfforts[horseId]
+		return { schemaVersion = SCHEMA_VERSION, ownerUserId = owner, horseId = horseId, state = copyState(stateFor(horseId)),
+			competitionEfforts = if receipts then table.clone(receipts) else nil }
 	end
 
 	local function restore(owner: number, horseId: string, value: unknown): Assessment
@@ -603,12 +629,25 @@ local function new(deps: Dependencies, options: Config?)
 		assert(saved.schemaVersion == SCHEMA_VERSION, "schemaVersion não suportada")
 		assert(saved.ownerUserId == owner and saved.horseId == horseId, "identidade do snapshot inválida")
 		local state = parseState(saved.state, now(), cfg)
+		if saved.competitionEfforts ~= nil then
+			local receipts: { [string]: string } = {}
+			for id, value in pairs(object(saved.competitionEfforts, "esforços de competição")) do
+				assert(type(value) == "string", "recibo de esforço inválido")
+				local energy, fatigue = string.match(value, "^(%d+)_(%d+)$")
+				local e = integer(tonumber(energy), 1, 22, "energia de prova")
+				local f = integer(tonumber(fatigue), 1, 18, "fadiga de prova")
+				assert(value == string.format("%d_%d", e, f), "recibo de esforço inválido")
+				receipts[identifier(id, "evento")] = value
+			end
+			competitionEfforts[horseId] = receipts
+		end
 		care[horseId] = state
 		return assess(state, horse.state)
 	end
 
 	return table.freeze({
 		create = create, get = get, getBodyCondition = getBodyCondition, advance = advance, act = act, snapshot = snapshot, restore = restore, previewTraining = previewTraining, applyTraining = applyTraining,
+		applyCompetition = applyCompetition,
 	})
 end
 

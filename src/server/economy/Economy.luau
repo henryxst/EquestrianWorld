@@ -62,7 +62,7 @@ local DEFAULTS: Config = {
 
 local INCOME = {
 	rural = true, training_service = true, breeding_service = true, competitions = true,
-	missions = true, authorized_trade = true,
+	missions = true, authorized_trade = true, competition_refund = true,
 }
 local EXPENSE = {
 	training = true, breeding = true, transport = true, upkeep = true, improvement = true, competition_entry = true,
@@ -292,6 +292,14 @@ local function new(deps: Dependencies, options: Config?)
 			accept(state, tx, payments(state, tx))
 			return tx
 		end)
+	end
+
+	local function hasCompetitionPayment(owner: number, request: string, action: string, amount: number): boolean
+		local receipt = state.receipts[key(owner, request)]
+		if not receipt or receipt.amount ~= amount then return false end
+		if action == "entry" then return receipt.kind == "debit" and receipt.reason == "competition_entry" end
+		local source = if action == "refund" then "competition_refund" elseif action == "award" then "competitions" else nil
+		return source ~= nil and receipt.kind == "credit" and receipt.reason == source and receipt.subject == request
 	end
 
 	local function propertyPayments(owner: number): { [string]: Receipt }
@@ -722,7 +730,7 @@ local function new(deps: Dependencies, options: Config?)
 	return table.freeze({
 		currency = CURRENCY, createWallet = createWallet,
 		hasWallet = function(owner: number): boolean return state.wallets[user(owner)] ~= nil end, balance = balance, canAfford = canAfford, history = history,
-		credit = credit, debit = debit, transfer = transfer, propertyPayments = propertyPayments, quote = quote, buyItem = buyItem, sellItem = sellItem,
+		credit = credit, debit = debit, transfer = transfer, hasCompetitionPayment = hasCompetitionPayment, propertyPayments = propertyPayments, quote = quote, buyItem = buyItem, sellItem = sellItem,
 		estimateHorse = estimate, listHorse = listHorse, listings = listings, cancelListing = cancelListing, buyHorse = buyHorse,
 		offer = offer, getOffer = getOffer, reviseOffer = reviseOffer, cancelOffer = cancelOffer, acceptOffer = acceptOffer,
 		snapshot = snapshot, restore = restore, reconcile = function() reconcile(state) end,

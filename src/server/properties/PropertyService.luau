@@ -10,6 +10,7 @@ local Economy = require(script.Parent.Parent.economy.EconomyService)
 local Capacity = require(script.Parent.CapacityService)
 local Catalog = require(script.Parent.PropertyCatalog)
 local PropertyManagement = require(script.Parent.PropertyManagement)
+local Sports = require(script.Parent.Parent.competitions.CompetitionProjections)
 
 return PropertyManagement.new({
 	now = os.time,
@@ -90,6 +91,7 @@ return PropertyManagement.new({
 	worth = function(owner: number, id: string): number
 		return if Economy.hasWallet(owner) then Economy.estimateHorse(owner, id) else 0
 	end,
+	reputation = Sports.reputation,
 	finance = function(owner: number)
 		if not Economy.hasWallet(owner) then return { balance = 0, income = 0, expenses = 0 } end
 		local income, expenses = 0, 0
