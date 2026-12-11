@@ -7,8 +7,8 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 | 1 · Fundação | Estrutura Rojo, arquitetura e abertura para revisão da fundação. |
 | 2 · Contratos | Tipos e catálogo inicial versionados, com parâmetros de jogo explícitos. |
 | 3 · Núcleo de cavalos | Criar, consultar, validar e restaurar um registro básico de cavalos em testes Luau. Validado remotamente antes da Etapa 4. |
-| 4 · Inventário e equipamentos | Catálogo piloto, pilhas, limites, compatibilidade, propriedade e equipamentos validados em Luau. Em revisão como incremento atual. |
-| 5 · Saúde e cuidados | Simular tempo, necessidades, descanso e recuperação com relógio controlável. |
+| 4 · Inventário e equipamentos | Catálogo piloto, pilhas, limites, compatibilidade, propriedade e equipamentos validados em Luau. Validado remotamente no incremento anterior. |
+| 5 · Saúde e cuidados | Simulação temporal, alimentação, hidratação, higiene e condições em recuperação validadas remotamente. Em revisão como incremento atual. |
 | 6 · Genética e reprodução | Validar linhagem, herança, reprodução e crescimento com entradas e aleatoriedade reproduzíveis. Registrar quais regras são simplificações de jogo. |
 | 7 · Treinamento e progressão | Testar curvas, limites, confiança e prevenção de recompensa repetida. |
 | 8 · Economia | Testar saldo, histórico, preços e idempotência antes de implementar comércio. |

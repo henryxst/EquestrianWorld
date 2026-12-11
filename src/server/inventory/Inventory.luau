@@ -58,6 +58,7 @@ export type Service = {
 	read quantity: (ownerUserId: number, itemId: string) -> number,
 	read has: (ownerUserId: number, itemId: string, quantity: number) -> boolean,
 	read list: (ownerUserId: number) -> Contents,
+	read getIndividual: (ownerUserId: number, instanceId: string) -> Individual?,
 	read equipHorse: (ownerUserId: number, horseId: string, instanceId: string, replace: boolean?) -> Individual,
 	read unequipHorse: (ownerUserId: number, horseId: string, slot: string) -> Individual,
 	read getHorseEquipment: (ownerUserId: number, horseId: string) -> Equipment,
@@ -359,6 +360,12 @@ local function new(dependencies: Dependencies): Service
 		return quantity(ownerUserId, itemId) >= amount
 	end
 
+	local function getIndividual(ownerUserId: number, instanceId: string): Individual?
+		local bag = bagFor(ownerUserId)
+		local item = bag.individuals[identifier(instanceId, "instanceId")]
+		return if item and item.location == "bag" then item else nil
+	end
+
 	local function list(ownerUserId: number): Contents
 		return contents(bagFor(ownerUserId), false)
 	end
@@ -517,6 +524,7 @@ local function new(dependencies: Dependencies): Service
 		quantity = quantity,
 		has = has,
 		list = list,
+		getIndividual = getIndividual,
 		equipHorse = equipHorse,
 		unequipHorse = unequipHorse,
 		getHorseEquipment = getHorseEquipment,
