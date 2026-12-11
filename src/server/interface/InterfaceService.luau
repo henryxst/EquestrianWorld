@@ -29,6 +29,7 @@ export type Event = {
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
 }
 type Options = {
+	read pilot: boolean?, read captureEnabled: boolean?,
 	read encounterFor: ((number, string?) -> Encounter?)?,
 	read eventsFor: ((number, string?) -> { Event })?,
 	read sportsForHorse: ((number, string) -> { Field })?,
@@ -221,10 +222,10 @@ local function gear(owner: number, horse: Horse?): Dataset
 	return { cards = cards }
 end
 
-local function market(owner: number, active: Horse?): Dataset
+local function market(owner: number, active: Horse?, vendor: string?): Dataset
 	local cards: { Card } = {}
 	local wallet = Economy.hasWallet(owner)
-	if active and wallet then
+	if active and wallet and not vendor then
 		local estimated, price = pcall(Economy.estimateHorse, owner, active.id)
 		if estimated then
 			table.insert(cards, { id = "personal_listing", title = active.profile.name, subtitle = "Seu cavalo ativo",
@@ -234,7 +235,7 @@ local function market(owner: number, active: Horse?): Dataset
 			})
 		end
 	end
-	for _, listing in ipairs(Economy.listings()) do
+	for _, listing in ipairs(if vendor then {} else Economy.listings()) do
 		local horse = Registry.find(listing.horseId)
 		if horse then
 			local own = listing.seller == owner
@@ -246,7 +247,7 @@ local function market(owner: number, active: Horse?): Dataset
 		end
 	end
 	for _, rule in ipairs(Items.list()) do
-		if wallet then
+		if wallet and (not vendor or (rule.category == "food") == (vendor == "food")) then
 			local priced, quote = pcall(Economy.quote, rule.id)
 			if priced then
 				table.insert(cards, { id = rule.id, title = rule.name, subtitle = rule.description, price = quote.buy,
@@ -427,10 +428,15 @@ local function property(owner: number, active: Horse?): Dataset
 	end
 	for item, quantity in pairs(p.stock) do
 		local rule = Items.get(item)
+		local controls: { Action } = {}
+		if rule and rule.equipment == nil and rule.maxDurability == nil then
+			table.insert(controls,action("withdraw",item,"Retirar uma unidade",id,nil,"Mover uma unidade para a bolsa?"))
+			if active and rule.category=="food" and p.allocations[active.id] then
+				table.insert(controls,action("feed_stock",active.id,"Alimentar "..active.profile.name,item,nil,"Usar uma unidade do depósito?"))
+			end
+		end
 		table.insert(cards, { id = "stock_" .. item, title = if rule then rule.name else word(item), subtitle = "Estoque",
-			fields = { field("Quantidade", quantity) }, actions = if rule and rule.equipment == nil and rule.maxDurability == nil then {
-				action("withdraw", item, "Retirar uma unidade", id, nil, "Mover uma unidade para a bolsa?"),
-			} else {} })
+			fields = { field("Quantidade", quantity) }, actions = controls })
 	end
 	for _, horse in ipairs(Registry.list(owner)) do
 		table.insert(cards, { id = "horse_" .. horse.id, title = horse.profile.name, subtitle = "Plantel",
@@ -451,6 +457,13 @@ local function exploration(owner: number, id: string?, options: Options): Datase
 	if entry.canObserve then table.insert(controls, action("observe", entry.id, "Observar", nil, entry.lease)) end
 	if entry.canApproach then table.insert(controls, action("approach", entry.id, "Aproximar", nil, entry.lease)) end
 	if entry.canCancel then table.insert(controls, action("cancel_encounter", entry.id, "Cancelar aproximação", nil, entry.lease)) end
+	if entry.canApproach and options.captureEnabled then
+		for _, step in ipairs({
+			{ "calm", "Acalmar" }, { "feed", "Oferecer uma porção de feno" },
+			{ "start_taming", "Iniciar domesticação" }, { "familiarize", "Familiarizar" }, { "halter", "Colocar cabresto" },
+		}) do table.insert(controls, action("capture_step", entry.id, step[2], step[1], nil)) end
+		table.insert(controls, action("capture_finish", entry.id, "Registrar captura", nil, nil))
+	end
 	return { cards = { { id = entry.id, title = word(entry.region), subtitle = word(entry.behavior),
 		fields = { field("Estado", word(entry.status)), Model.meter("Medo", entry.fear), Model.meter("Confiança", entry.trust),
 			Model.meter("Domesticação", entry.progress), field("Requisitos", entry.requirement or "Consulte as ações desta aproximação") },
@@ -491,7 +504,14 @@ local function new(options: Options?)
 		elseif screen == "care" then data = if horse then health(owner, horse) else horseRequired()
 		elseif screen == "inventory" then data = inventory(owner, horse)
 		elseif screen == "gear" then data = gear(owner, horse)
-		elseif screen == "market" then data = market(owner, horse)
+		elseif screen == "market" then
+			if config.pilot and request.subject=="horses" then
+				local offer: Card = {id="potro_vale",title="Potro do Vale",subtitle="Oferta piloto · Mangalarga Marchador",
+					fields={field("Preço", Model.currency(380)),field("Disponibilidade","Uma aquisição por perfil com vaga no plantel")},
+					actions={action("purchase_prospect","potro_vale","Comprar potro",nil,nil,"Pagar 380 SEL?")}}
+				local vendorData: Dataset = { cards = {offer} }
+				data = vendorData
+			else data = market(owner,horse,if config.pilot and (request.subject=="food" or request.subject=="gear") then request.subject else nil) end
 		elseif screen == "trade" then data = trade(owner, request.subject)
 		elseif screen == "genetics" then data = if horse then genetics(owner, horse) else horseRequired()
 		elseif screen == "breeding" then data = if horse then breeding(owner, horse) else horseRequired()
@@ -499,7 +519,10 @@ local function new(options: Options?)
 		elseif screen == "property" then data = property(owner, horse)
 		elseif screen == "exploration" then data = exploration(owner, request.subject, config)
 		elseif screen == "competitions" then data = competitions(owner, horse, config)
-		elseif screen == "mount" then data = unavailable("Montaria física, velocidade e comandos ainda não estão conectados.") end
+		elseif screen == "mount" then
+			local guide: Dataset = { summary = { field("Montaria piloto","E ao lado do cavalo · Shift/Ctrl mudam andamento · X desmonta") } }
+			data = if config.pilot then guide else unavailable("A montaria física está disponível no Vale de teste do Studio.")
+		end
 		local indicators = hud(actor, request.active)
 		indicators.storage = config.storage
 		data.hud = indicators
@@ -507,11 +530,11 @@ local function new(options: Options?)
 	end
 
 	return table.freeze({
-		read = function(player: Player, request: unknown): (Model.View?, string?)
+		read = function(player: Player, request: unknown, owner: number): (Model.View?, string?)
 			revision += 1
 			local ok, result = pcall(function()
-				local result = Model.authorizedRead({ userId = player.UserId, displayName = player.DisplayName }, request, dataset, revision)
-				local expected = if config.revisionFor then config.revisionFor(player.UserId) else nil
+				local result = Model.authorizedRead({ userId = owner, displayName = player.DisplayName }, request, dataset, revision)
+				local expected = if config.revisionFor then config.revisionFor(owner) else nil
 				if expected and config.allowsAction then
 					local prepared: { Card } = {}
 					for _, source in ipairs(result.cards) do
@@ -519,7 +542,7 @@ local function new(options: Options?)
 						local actions: { Action } = {}
 						for _, entry in ipairs(source.actions or {}) do
 							local command = table.clone(entry)
-							if config.allowsAction(player.UserId, command) then
+							if config.allowsAction(owner, command) then
 								command.version, command.blocked = expected, nil
 							end
 							table.insert(actions, command)

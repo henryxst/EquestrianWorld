@@ -11,6 +11,7 @@ type Ports<Q> = {
 	read unavailable: ((number) -> string)?,
 	read read: (number, Q) -> (unknown?, string?),
 	read run: (number, string, string, number, () -> (boolean, string?)) -> Result,
+	read pilot: boolean?, read captureQA: boolean?,
 	read apply: (number, Action) -> (boolean, string?),
 	read now: () -> number,
 	read log: (string, string) -> (),
@@ -34,8 +35,11 @@ local SAFE: { [string]: boolean? } = {
 	profile_loading = true, profile_locked = true, profile_failed = true,
 }
 
-local function supports(action: string): boolean
+local PILOT = {feed_stock=true,avatar=true,decorate=true,remove_decor=true,purchase_prospect=true}
+local CAPTURE = {observe=true,approach=true,cancel_encounter=true,capture_step=true,capture_finish=true}
+local function supports(action: string, pilot: boolean?, captureQA: boolean?): boolean
 	return ECONOMIC[action] == true or INTERACTION[action] == true
+		or (pilot == true and PILOT[action] == true) or (captureQA == true and CAPTURE[action] == true)
 end
 
 local function new<Q>(ports: Ports<Q>, config: Rule?)
@@ -90,8 +94,8 @@ local function new<Q>(ports: Ports<Q>, config: Rule?)
 			return reply(request.id, true, nil, projected)
 		end
 		local action = assert(request.intent)
-		if not supports(action.kind) then return reply(request.id, false, "unavailable") end
-		local economic = ECONOMIC[action.kind] == true
+		if not supports(action.kind,ports.pilot,ports.captureQA) then return reply(request.id, false, "unavailable") end
+		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect"
 		if not take(owner, if economic then "economic" else "interaction", if economic then rules.economic else rules.interaction) then
 			return reply(request.id, false, "rate_limited")
 		end

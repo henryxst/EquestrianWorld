@@ -133,18 +133,18 @@ local function improvements(owner: number, request: Intent): (boolean, string?)
 	end)
 end
 
-local function training(owner: number, request: Intent): (boolean, string?)
+local function training(owner: number, request: Intent, mounted: { [string]: boolean }?): (boolean, string?)
 	if not Registry.get(owner, request.target) then return false, "not_owner" end
 	if Care.getBodyCondition(owner, request.target) == nil then return false, "unavailable" end
 	local view = Training.projection(owner, request.target)
 	local reference = request.reference
 	if not reference then return false, "blocked" end
 	if request.kind == "train" then
-		if not workOnGround[reference] then return false, "unavailable" end
+		if not workOnGround[reference] and (not mounted or not mounted[reference]) then return false, "unavailable" end
 		return domain(function() Training.start(owner, request.target, reference, 1, view.nextSequence) end)
 	end
 	local session = view.active
-	if not session or session.id ~= reference or not workOnGround[session.activity] then return false, "blocked" end
+	if not session or session.id ~= reference or (not workOnGround[session.activity] and (not mounted or not mounted[session.activity])) then return false, "blocked" end
 	if request.kind == "finish_training" then
 		if os.time() < session.dueAt then return false, "blocked" end
 		return domain(function() Training.finish(owner, request.target, reference) end)
@@ -173,14 +173,21 @@ local function reproduction(owner: number, request: Intent): (boolean, string?)
 	end)
 end
 
-local function apply(owner: number, request: Intent): (boolean, string?)
+local function apply(owner: number, request: Intent, mounted: { [string]: boolean }?): (boolean, string?)
 	local kind = request.kind
+	if kind == "feed_stock" then
+		local item = if request.reference then Items.get(request.reference) else nil
+		if not Registry.get(owner, request.target) then return false, "not_owner" end
+		if not item or item.category~="food" or Care.getBodyCondition(owner, request.target)==nil then return false, "blocked" end
+		local sequence = Care.get(owner, request.target).state.actionSequence+1
+		return domain(function() Property.feed(owner,request.target,sequence,item.id,1) end)
+	end
 	if kind == "feed" or kind == "water" or kind == "groom" or kind == "rest" then return care(owner, request) end
 	if kind == "buy_item" or kind == "sell_item" then return tradeItem(owner, request) end
 	if kind == "equip" or kind == "unequip" then return equip(owner, request) end
 	if kind == "store" or kind == "withdraw" then return transferStorage(owner, request) end
 	if kind == "build" or kind == "upgrade" or kind == "expand" then return improvements(owner, request) end
-	if kind == "train" or kind == "finish_training" or kind == "cancel_training" then return training(owner, request) end
+	if kind == "train" or kind == "finish_training" or kind == "cancel_training" then return training(owner, request, mounted) end
 	if kind == "breed" or kind == "register_birth" then return reproduction(owner, request) end
 	if kind == "allocate" then
 		if not Registry.get(owner, request.target) then return false, "not_owner" end

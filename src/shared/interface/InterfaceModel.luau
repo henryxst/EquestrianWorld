@@ -6,10 +6,11 @@ export type Route = "welcome" | "hud" | "horses" | "horse" | "care" | "inventory
 export type Mode = "demo" | "services"
 export type Status = "loading" | "ready" | "empty" | "error" | "stale" | "unavailable"
 export type Field = { label: string, value: string, progress: number? }
-export type ActionKind = "feed" | "water" | "groom" | "rest" | "equip" | "unequip" | "use_item" | "store"
+export type ActionKind = "feed_stock" | "feed" | "water" | "groom" | "rest" | "equip" | "unequip" | "use_item" | "store"
 	| "withdraw" | "buy_item" | "sell_item" | "buy_horse" | "list_horse" | "cancel_listing" | "accept_offer" | "cancel_offer"
 	| "breed" | "register_birth" | "train" | "finish_training" | "cancel_training" | "build" | "upgrade" | "expand" | "allocate"
 	| "observe" | "approach" | "cancel_encounter" | "enter_event" | "withdraw_event"
+	| "avatar" | "decorate" | "remove_decor" | "purchase_prospect" | "capture_step" | "capture_finish"
 export type Action = { kind: ActionKind, target: string, reference: string?, version: number?, label: string,
 	confirmation: string?, blocked: string? }
 export type Intent = { kind: ActionKind, target: string, reference: string?, version: number?, requestId: string }
@@ -40,10 +41,10 @@ local HORSE_ROUTES: { [string]: boolean? } = {
 }
 table.freeze(HORSE_ROUTES)
 local MADE_ACTIONS: { [ActionKind]: boolean } = {
-	feed = true, water = true, groom = true, rest = true, equip = true, unequip = true, use_item = true, store = true,
+	feed_stock = true, feed = true, water = true, groom = true, rest = true, equip = true, unequip = true, use_item = true, store = true,
 	withdraw = true, buy_item = true, sell_item = true, buy_horse = true, list_horse = true, cancel_listing = true,
 	accept_offer = true, cancel_offer = true, breed = true, register_birth = true, train = true, finish_training = true, cancel_training = true, build = true, upgrade = true,
-	expand = true, allocate = true, observe = true, approach = true, cancel_encounter = true, enter_event = true, withdraw_event = true,
+	expand = true, allocate = true, observe = true, approach = true, cancel_encounter = true, enter_event = true, withdraw_event = true, avatar = true, decorate = true, remove_decor = true, purchase_prospect = true, capture_step = true, capture_finish = true,
 }
 table.freeze(MADE_ACTIONS)
 local FILTERS: { [Route]: { string }? } = {

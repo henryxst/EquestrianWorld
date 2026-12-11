@@ -12,6 +12,7 @@ type Ports = {
 	read economy: () -> unknown, read loadEconomy: (unknown) -> (),
 	read capture: () -> unknown, read loadCapture: (unknown) -> (),
 	read property: (number) -> unknown, read loadProperty: (number, unknown) -> (),
+	read pilot: ((number) -> unknown)?, read loadPilot: ((number, unknown?) -> ())?,
 	read competitions: () -> unknown, read loadCompetitions: (unknown) -> (),
 }
 
@@ -23,9 +24,11 @@ end
 local function new(ports: Ports)
 	local function snapshot(profiles: Profiles): unknown
 		local owners, horses = {}, {}
+		local pilot = ports.pilot
 		for key, profile in pairs(profiles) do
 			local owner = profile.userId
-			owners[key] = { inventory = ports.inventory(owner), breeding = ports.breeding(owner), property = ports.property(owner) }
+			owners[key] = { inventory = ports.inventory(owner), breeding = ports.breeding(owner), property = ports.property(owner),
+				pilot = if pilot then pilot(owner) else nil }
 		end
 		for _, horse in ipairs(ports.horses()) do
 			assert(profiles[Schema.key(horse.owner)], "animal sem perfil no agregado")
@@ -64,6 +67,9 @@ local function new(ports: Ports)
 		ports.loadEconomy(saved.economy)
 		ports.loadCapture(saved.capture)
 		for key, profile in pairs(profiles) do ports.loadProperty(profile.userId, object(owners[key]).property) end
+		if ports.loadPilot then
+			for key, profile in pairs(profiles) do ports.loadPilot(profile.userId, object(owners[key]).pilot) end
+		end
 		ports.loadCompetitions(saved.competitions)
 	end
 

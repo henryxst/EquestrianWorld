@@ -227,7 +227,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		local intro = Components.panel(body, "Apresentação", 14, Theme.dark)
 		Components.padding(intro, if compact then 18 else 26)
 		Components.label(intro, "Equestrian World", if compact then 32 else 48, Theme.onDark, Theme.display)
-		Components.label(intro, "Caderno do haras", if compact then 20 else 25, Theme.cream, Theme.display)
+		Components.label(intro, if workspace:FindFirstChild("ValeDosMarchadores") then "Vale dos Marchadores · v0.2.0 piloto" else "Caderno do haras", if compact then 20 else 25, Theme.cream, Theme.display)
 		Components.label(intro, "Consulte o plantel, prepare o manejo e acompanhe a vida no haras.", 15, Theme.onDark)
 		Components.label(intro, if state.mode == "demo" then "Modo demonstração · os dados são exemplos."
 			else "Sessão conectada", 14, Theme.cream, Theme.strong)
@@ -637,7 +637,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 	return function()
 		clean()
 		gui:Destroy()
-	end
+	end, function(route: Route, subject: string?) controller.go(route,subject) end
 end
 
 return table.freeze({ create = create })
