@@ -38,6 +38,9 @@ export type Dependencies<G> = {
 	read random: () -> number,
 	read generateId: () -> string,
 	read get: (number, string) -> Horse?,
+	read find: ((string) -> Horse?)?,
+	read historical: ((number, string) -> Horse?)?,
+	read historicalBirth: ((number, string) -> Horse?)?,
 	read listIds: (number) -> { string },
 	read getBirth: (number, string) -> Horse?,
 	read createFoal: (number, string, Profile) -> Horse,
@@ -240,22 +243,44 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		return assert(deps.get(owner, identifier(id, "horseId")), "cavalo inexistente ou de outro proprietário")
 	end
 
-	local function graphFor(owner: number): Graph
-		local graph: Graph = {}
-		for _, id in ipairs(deps.listIds(owner)) do
-			local horse = horseFor(owner, id)
-			graph[id] = { sireId = horse.profile.sireId, damId = horse.profile.damId }
+	local function historical(owner: number, id: string): Horse
+		return if deps.historical then assert(deps.historical(owner, id), "cavalo fora do histórico do plantel")
+			else horseFor(owner, id)
+	end
+
+	local function expand(graph: Graph, roots: { string }, lookup: (string) -> Horse?)
+		local pending = table.clone(roots)
+		local checked: { [string]: boolean } = {}
+		while #pending > 0 do
+			local id = assert(table.remove(pending))
+			if not checked[id] then
+				checked[id] = true
+				local horse = lookup(id)
+				if horse then
+					local p = horse.profile
+					graph[id] = { sireId = p.sireId, damId = p.damId }
+					if p.sireId then table.insert(pending, p.sireId) end
+					if p.damId then table.insert(pending, p.damId) end
+				end
+			end
 		end
 		checkGraph(graph)
+	end
+
+	local function graphFor(owner: number): Graph
+		local graph: Graph = {}
+		expand(graph, deps.listIds(owner), deps.find or function(id) return deps.get(owner, id) end)
 		return graph
 	end
 
 	local function entry(state: State<G>, horse: Horse): Entry<G>?
+		local portable = state.founders[horse.id]
+		if portable then return portable end
 		if horse.birthId then
 			local pregnancy = assert(state.pregnancies[horse.birthId], "gestação do potro ausente")
-			return { origin = "offspring", genome = pregnancy.genome }
+			return table.freeze({ origin = "offspring" :: "offspring", genome = pregnancy.genome })
 		end
-		return state.founders[horse.id]
+		return nil
 	end
 
 	local function enroll(owner: number, id: string, assignment: unknown?): Entry<G>
@@ -314,10 +339,10 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 	end
 
 	local function registeredBirth(owner: number, pregnancy: Pregnancy<G>, at: number): Horse?
-		local foal = deps.getBirth(owner, pregnancy.id)
+		local foal = (deps.historicalBirth or deps.getBirth)(owner, pregnancy.id)
 		if foal then
 			local p = foal.profile
-			local mare = horseFor(owner, pregnancy.mareId)
+			local mare = historical(owner, pregnancy.mareId)
 			local height, weight = newbornSize(genetics, pregnancy.genome)
 			assert(foal.birthId == pregnancy.id and p.sireId == pregnancy.sireId and p.damId == pregnancy.mareId
 				and p.coatId == genetics.phenotype(pregnancy.genome) and p.sex == pregnancy.sex
@@ -360,8 +385,9 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		return result
 	end
 
-	local function parents(owner: number, sireId: string, mareId: string): (Horse, Horse)
-		local sire, mare = horseFor(owner, sireId), horseFor(owner, mareId)
+	local function parents(owner: number, sireId: string, mareId: string, archive: boolean?): (Horse, Horse)
+		local lookup = if archive then historical else horseFor
+		local sire, mare = lookup(owner, sireId), lookup(owner, mareId)
 		assert(sire.profile.sex == "stallion" and mare.profile.sex == "mare", "sexos incompatíveis")
 		assert(sire.profile.breedId == mare.profile.breedId, "cruzamento entre raças fora do piloto")
 		return sire, mare
@@ -428,15 +454,18 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		return result
 	end
 
-	local function pregnancyFor(owner: number, id: string): (State<G>, Pregnancy<G>)
+	local function pregnancyFor(owner: number, id: string): (State<G>, Pregnancy<G>, number)
 		local state = stateFor(owner)
-		return state, assert(state.pregnancies[identifier(id, "pregnancyId")], "gestação inexistente")
+		local archive = assert(pregnancyOwners[identifier(id, "pregnancyId")], "gestação inexistente")
+		local record = assert(stateFor(archive).pregnancies[id])
+		assert(deps.get(owner, record.mareId), "gestação inexistente")
+		return state, record, archive
 	end
 
 	local function getPregnancy(owner: number, id: string)
-		local state, pregnancy = pregnancyFor(owner, id)
+		local state, pregnancy, archive = pregnancyFor(owner, id)
 		local at = clock(state)
-		local foal = registeredBirth(owner, pregnancy, at)
+		local foal = registeredBirth(archive, pregnancy, at)
 		state.at = at
 		return {
 			pregnancy = pregnancy, progress = math.clamp((at - pregnancy.startedAt) / cfg.gestationSeconds, 0, 1),
@@ -447,9 +476,9 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 	end
 
 	local function birth(owner: number, id: string): Horse
-		local state, pregnancy = pregnancyFor(owner, id)
+		local state, pregnancy, archive = pregnancyFor(owner, id)
 		local at = clock(state)
-		local existing = registeredBirth(owner, pregnancy, at)
+		local existing = registeredBirth(archive, pregnancy, at)
 		if existing then
 			state.at = at
 			return existing
@@ -473,7 +502,7 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		local graph = graphFor(owner)
 		local upstream = ancestors(graph, id)
 		local downstream: Distances = {}
-		for candidate in pairs(graph) do
+		for _, candidate in ipairs(deps.listIds(owner)) do
 			local depth = ancestors(graph, candidate)[id]
 			if depth then downstream[candidate] = depth end
 		end
@@ -483,10 +512,45 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 	local function history(owner: number, mareId: string): { Attempt }
 		assert(horseFor(owner, mareId).profile.sex == "mare", "histórico requer égua")
 		local result: { Attempt } = {}
-		for _, item in ipairs(stateFor(owner).attempts) do
-			if item.mareId == mareId then table.insert(result, item) end
+		for _, archive in pairs(owners) do
+			if archive then
+				for _, item in ipairs(archive.attempts) do
+					if item.mareId == mareId then table.insert(result, item) end
+				end
+			end
 		end
+		table.sort(result, function(left: Attempt, right: Attempt) return left.at < right.at end)
 		return result
+	end
+
+	local function assertTransferable(from: number, id: string)
+		horseFor(from, id)
+		local seller = stateFor(from)
+		local at = clock(seller)
+		for _, pregnancy in pairs(seller.pregnancies) do
+			if pregnancy and (pregnancy.sireId == id or pregnancy.mareId == id) then
+				local foal = registeredBirth(from, pregnancy, at)
+				assert(foal, "gestação ativa impede a venda")
+				if pregnancy.mareId == id then
+					assert(at - foal.profile.bornAt >= cfg.recoverySeconds, "recuperação reprodutiva impede a venda")
+				end
+			end
+		end
+		local last = seller.latestMare[id] or seller.latestSire[id]
+		assert(not last or at - last.at >= cfg.attemptCooldown, "intervalo reprodutivo impede a venda")
+	end
+
+	local function prepareTransfer(from: number, to: number, id: string): () -> ()
+		assertTransferable(from, id)
+		local horse = horseFor(from, id)
+		local seller, buyer = stateFor(from), stateFor(to)
+		local at = clock(seller)
+		assert(at >= buyer.at, "relógio de transferência incompatível")
+		local portable = entry(seller, horse)
+		return function()
+			if portable then buyer.founders[id] = portable end
+			seller.at, buyer.at = at, at
+		end
 	end
 
 	local function snapshot(owner: number)
@@ -511,15 +575,15 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		local graph = graphFor(owner)
 
 		for id, value in pairs(object(saved.founders, "founders")) do
-			local horse = horseFor(owner, id)
-			assert(not horse.birthId, "genética de potro deve vir da gestação")
+			local horse = historical(owner, id)
 			local item = object(value, "founder")
 			local origin = item.origin
-			assert(origin == "simulated_founder" or origin == "server_assigned", "origem genética inválida")
+			assert(if horse.birthId then origin == "offspring" else origin == "simulated_founder" or origin == "server_assigned",
+				"origem genética inválida")
 			local genome = genetics.validate(item.genome)
 			local coat = genetics.phenotype(genome)
 			assert(coat == horse.profile.coatId and deps.allowsCoat(horse.profile.breedId, coat), "pelagem incompatível")
-			state.founders[id] = table.freeze({ origin = origin, genome = genome })
+			state.founders[id] = table.freeze({ origin = origin :: Origin, genome = genome })
 		end
 
 		for key, value in pairs(object(saved.pregnancies, "pregnancies")) do
@@ -527,7 +591,7 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 			local id = identifier(key, "pregnancyId")
 			assert(item.id == id and not pregnancyOwners[id], "gestação duplicada ou inválida")
 			local sireId, mareId = identifier(item.sireId, "sireId"), identifier(item.mareId, "mareId")
-			local sire, mare = parents(owner, sireId, mareId)
+			local sire, mare = parents(owner, sireId, mareId, true)
 			local minimum = math.max(sire.profile.bornAt, mare.profile.bornAt) + cfg.adultAge
 			local at = integer(item.startedAt, minimum, state.at, "startedAt")
 			assert(at < math.min(sire.profile.bornAt, mare.profile.bornAt) + cfg.seniorAge, "idade reprodutiva inválida")
@@ -546,12 +610,15 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		for _, value in ipairs(array(saved.attempts)) do
 			local item = object(value, "attempt")
 			local sireId, mareId = identifier(item.sireId, "sireId"), identifier(item.mareId, "mareId")
-			local sire, mare = parents(owner, sireId, mareId)
+			local sire, mare = parents(owner, sireId, mareId, true)
 			local at = integer(item.at, math.max(last, sire.profile.bornAt + cfg.adultAge), state.at, "attempt.at")
 			assert(at < math.min(sire.profile.bornAt, mare.profile.bornAt) + cfg.seniorAge, "idade reprodutiva inválida")
 			local sequence = integer(item.sequence, 1, MAX_INT, "sequence")
 			requireAttempt(state, sireId, mareId, sequence, at)
 			assert(cycleAt(owner, state, mare, at).phase == "receptive", "histórico fora do ciclo")
+			if not graph[sireId] or not graph[mareId] then
+				expand(graph, { sireId, mareId }, deps.find or function(id) return historical(owner, id) end)
+			end
 			assert(not related(graph, sireId, mareId, cfg.relatedDepth), "parentesco proibido")
 			local sireGenome, mareGenome = assert(entry(state, sire), "genética do pai ausente").genome,
 				assert(entry(state, mare), "genética da mãe ausente").genome
@@ -575,10 +642,10 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		for id in pairs(state.pregnancies) do
 			assert(seen[id], "gestação sem tentativa")
 		end
-		for id in pairs(graph) do
+		for _, id in ipairs(deps.listIds(owner)) do
 			local horse = horseFor(owner, id)
 			if horse.birthId then
-				assert(state.pregnancies[horse.birthId], "gestação de potro registrado ausente")
+				assert(state.pregnancies[horse.birthId] or state.founders[id], "gestação de potro registrado ausente")
 			end
 		end
 		for id in pairs(state.pregnancies) do
@@ -591,7 +658,7 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 	return table.freeze({
 		enroll = enroll, getGenetics = genomeFor, growth = growth, cycle = cycle, eligibility = eligibility,
 		attempt = attempt, getPregnancy = getPregnancy, birth = birth, pedigree = pedigree, history = history,
-		snapshot = snapshot, restore = restore,
+		snapshot = snapshot, restore = restore, prepareTransfer = prepareTransfer, assertTransferable = assertTransferable,
 	})
 end
 

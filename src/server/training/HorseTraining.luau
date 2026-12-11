@@ -16,6 +16,7 @@ export type Dependencies = {
 	read now: () -> number,
 	read get: (number, string) -> Horse?,
 	read growth: (number, string) -> { read stage: string, read development: number, read canRide: boolean },
+	read historicalOwner: ((number, string) -> boolean)?,
 	read potential: (number, string) -> { [string]: number }?,
 	read readiness: (number, string, number, string?) -> Readiness,
 	read applyTraining: (number, string, number, string?, Load, number, number, number) -> (),
@@ -388,6 +389,11 @@ local function new(deps: Dependencies, options: Config?)
 		}
 	end
 
+	local function isActive(owner: number, id: string): boolean
+		local _, state = open(owner, id)
+		return state.active ~= nil
+	end
+
 	local function snapshot(owner: number, id: string)
 		local horse, state, at = open(owner, id)
 		local saved = table.clone(state)
@@ -397,10 +403,12 @@ local function new(deps: Dependencies, options: Config?)
 			experience = horse.state.experience, state = saved }
 	end
 
-	local function parseSession(owner: number, id: string, value: unknown, at: number, breed: string): Session
+	local function parseSession(owner: number, id: string, value: unknown, at: number, breed: string, archived: boolean?): Session
 		local s = object(value, "session")
 		local sequence = integer(s.sequence, 1, MAX_INT, "sequence")
-		assert(s.id == sessionId(id, sequence) and s.ownerUserId == owner and s.horseId == id, "ID de sessão inválido")
+		local sessionOwner = integer(s.ownerUserId, 1, MAX_INT, "proprietário da sessão")
+		local ownerMatches = sessionOwner == owner or (archived and deps.historicalOwner and deps.historicalOwner(sessionOwner, id))
+		assert(s.id == sessionId(id, sequence) and ownerMatches and s.horseId == id, "ID de sessão inválido")
 		local activity = identifier(s.activity, "atividade")
 		local rule = assert(RULES[activity], "atividade desconhecida")
 		assert(not rule.march or permitsMarch(breed), "andamento fora do catálogo racial")
@@ -408,7 +416,7 @@ local function new(deps: Dependencies, options: Config?)
 		local startAt = integer(s.startedAt, 0, at, "startedAt")
 		local due = startAt + durationSeconds(rule, intensity, cfg)
 		return table.freeze({
-			id = sessionId(id, sequence), ownerUserId = owner, horseId = id, sequence = sequence,
+			id = sessionId(id, sequence), ownerUserId = sessionOwner, horseId = id, sequence = sequence,
 			activity = activity, intensity = intensity,
 			startedAt = startAt, dueAt = integer(s.dueAt, due, math.min(due, MAX_INT), "dueAt"),
 			equipmentBonus = integer(s.equipmentBonus, 0, if rule.mounted then 3 else 0, "equipamento"),
@@ -470,7 +478,7 @@ local function new(deps: Dependencies, options: Config?)
 		local retainedCounts: { [string]: number } = {}
 		for index, value in ipairs(entries) do
 			local item = object(value, "resultado")
-			local session = parseSession(owner, id, item.session, at, horse.profile.breedId)
+			local session = parseSession(owner, id, item.session, at, horse.profile.breedId, true)
 			assert(session.sequence == resolved - count + index and session.startedAt >= previousEnd
 				and (not previousRest or session.startedAt >= previousRest), "histórico incompatível")
 			local status = item.status
@@ -538,7 +546,7 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	return table.freeze({ start = start, cancel = cancel, finish = finish, projection = projection,
-		snapshot = snapshot, restore = restore })
+		snapshot = snapshot, restore = restore, isActive = isActive })
 end
 
 return table.freeze({ new = new })

@@ -16,6 +16,9 @@ return Breeding.new({
 	random = function(): number return random:NextNumber() end,
 	generateId = function(): string return HttpService:GenerateGUID(false) end,
 	get = HorseRegistryService.get,
+	find = HorseRegistryService.find,
+	historical = HorseRegistryService.historical,
+	historicalBirth = HorseRegistryService.historicalBirth,
 	listIds = function(owner: number): { string }
 		local ids: { string } = {}
 		for _, horse in ipairs(HorseRegistryService.list(owner)) do table.insert(ids, horse.id) end

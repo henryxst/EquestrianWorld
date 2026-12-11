@@ -44,12 +44,15 @@ export type Snapshot = {
 	catalogVersion: number,
 	ownerUserId: number,
 	capacity: number,
+	marketRevision: number?,
 	stacks: { Stack },
 	individuals: { Individual },
 }
 
 export type Service = {
 	read hasInventory: (ownerUserId: number) -> boolean,
+	read marketRevision: (number) -> number,
+	read exchange: (number?, number?, string, number, string?, number?, number?) -> { string },
 	read create: (ownerUserId: number, capacity: number) -> (),
 	read add: (ownerUserId: number, itemId: string, quantity: number) -> { string },
 	read remove: (ownerUserId: number, itemId: string, quantity: number) -> (),
@@ -72,6 +75,7 @@ export type Service = {
 
 type Bag = {
 	capacity: number,
+	marketRevision: number,
 	stacks: { [string]: { number }? },
 	individuals: { [string]: Individual? },
 }
@@ -116,7 +120,7 @@ local function array(value: unknown, field: string): { unknown }
 end
 
 local function makeBag(capacity: unknown): Bag
-	return { capacity = integer(capacity, 1, MAX_CAPACITY, "capacity"), stacks = {}, individuals = {} }
+	return { capacity = integer(capacity, 1, MAX_CAPACITY, "capacity"), stacks = {}, individuals = {}, marketRevision = 0 }
 end
 
 local function isIndividual(rules: ItemRules): boolean
@@ -249,6 +253,40 @@ local function new(dependencies: Dependencies): Service
 		bags[ownerUserId] = makeBag(capacity)
 	end
 
+	local function addStack(bag: Bag, rules: ItemRules, itemId: string, quantity: number): { number }
+		local group = table.clone(bag.stacks[itemId] or {})
+		local remaining = quantity
+		for index, size in ipairs(group) do
+			local added = math.min(remaining, rules.stackLimit - size)
+			group[index] += added
+			remaining -= added
+		end
+		requireSpace(bag, math.ceil(remaining / rules.stackLimit))
+		while remaining > 0 do
+			local size = math.min(remaining, rules.stackLimit)
+			table.insert(group, size)
+			remaining -= size
+		end
+		return group
+	end
+
+	local function removeStack(bag: Bag, itemId: string, quantity: number): { number }?
+		assert(itemQuantity(bag, itemId, false) >= quantity, "quantidade insuficiente")
+
+		local group = table.clone(assert(bag.stacks[itemId]))
+		local remaining = quantity
+		while remaining > 0 do
+			local last = #group
+			local amount = math.min(group[last], remaining)
+			group[last] -= amount
+			remaining -= amount
+			if group[last] == 0 then
+				table.remove(group)
+			end
+		end
+		return if #group > 0 then group else nil
+	end
+
 	local function add(ownerUserId: number, itemId: string, quantity: number): { string }
 		local bag = bagFor(ownerUserId)
 		local rules = rulesFor(itemId)
@@ -276,20 +314,7 @@ local function new(dependencies: Dependencies): Service
 				bag.individuals[id] = item
 			end
 		else
-			local group = table.clone(bag.stacks[itemId] or {})
-			local remaining = quantity
-			for index, size in ipairs(group) do
-				local added = math.min(remaining, rules.stackLimit - size)
-				group[index] += added
-				remaining -= added
-			end
-			requireSpace(bag, math.ceil(remaining / rules.stackLimit))
-			while remaining > 0 do
-				local size = math.min(remaining, rules.stackLimit)
-				table.insert(group, size)
-				remaining -= size
-			end
-			bag.stacks[itemId] = group
+			bag.stacks[itemId] = addStack(bag, rules, itemId, quantity)
 		end
 		return ids
 	end
@@ -299,22 +324,7 @@ local function new(dependencies: Dependencies): Service
 		local rules = rulesFor(itemId)
 		integer(quantity, 1, rules.maxQuantity, "quantity")
 		assert(not isIndividual(rules), "remoção de item individual exige instanceId")
-		assert(itemQuantity(bag, itemId, false) >= quantity, "quantidade insuficiente")
-
-		local group = assert(bag.stacks[itemId])
-		local remaining = quantity
-		while remaining > 0 do
-			local last = #group
-			local amount = math.min(group[last], remaining)
-			group[last] -= amount
-			remaining -= amount
-			if group[last] == 0 then
-				table.remove(group)
-			end
-		end
-		if #group == 0 then
-			bag.stacks[itemId] = nil
-		end
+		bag.stacks[itemId] = removeStack(bag, itemId, quantity)
 	end
 
 	local function removeIndividual(ownerUserId: number, instanceId: string)
@@ -323,6 +333,61 @@ local function new(dependencies: Dependencies): Service
 		assert(item.location == "bag", "item individual já equipado")
 		bag.individuals[instanceId] = nil
 		activeIds[instanceId] = nil
+	end
+
+	local function marketRevision(owner: number): number
+		return bagFor(owner).marketRevision
+	end
+
+	local function exchange(
+		from: number?, to: number?, itemId: string, amount: number, instanceId: string?, fromRev: number?, toRev: number?
+	): { string }
+		assert(from ~= to, "origem e destino incompatíveis")
+		local source = if from then bagFor(from) else nil
+		local target = if to then bagFor(to) else nil
+		if source then
+			assert(source.marketRevision == fromRev and source.marketRevision < MAX_SAFE_INTEGER, "revisão de estoque incompatível")
+		end
+		if target then
+			assert(target.marketRevision == toRev and target.marketRevision < MAX_SAFE_INTEGER, "revisão de estoque incompatível")
+		end
+		local rules = rulesFor(itemId)
+		integer(amount, 1, rules.maxQuantity, "quantity")
+		if not from then
+			assert(instanceId == nil, "compra de estoque gera identificação no servidor")
+			local inventory = assert(target)
+			local granted = add(assert(to), itemId, amount)
+			inventory.marketRevision += 1
+			return granted
+		end
+
+		local seller = assert(source)
+		local ids: { string } = {}
+		if target then
+			assert(amount <= rules.maxQuantity - itemQuantity(target, itemId, true), "quantidade máxima do item excedida")
+		end
+		if isIndividual(rules) then
+			local id = identifier(instanceId, "instanceId")
+			local item = assert(seller.individuals[id], "item individual não possuído")
+			assert(amount == 1 and item.itemId == itemId and item.location == "bag", "instância incompatível ou equipada")
+			if target then
+				requireSpace(target, 1)
+				target.individuals[id] = item
+			else
+				activeIds[id] = nil
+			end
+			seller.individuals[id] = nil
+			ids[1] = id
+		else
+			assert(instanceId == nil, "pilha não possui instanceId")
+			local left = removeStack(seller, itemId, amount)
+			local received = if target then addStack(target, rules, itemId, amount) else nil
+			seller.stacks[itemId] = left
+			if target then target.stacks[itemId] = received end
+		end
+		seller.marketRevision += 1
+		if target then target.marketRevision += 1 end
+		return ids
 	end
 
 	local function splitStack(ownerUserId: number, itemId: string, stackIndex: number, quantity: number)
@@ -443,6 +508,7 @@ local function new(dependencies: Dependencies): Service
 			catalogVersion = catalogVersion,
 			ownerUserId = ownerUserId,
 			capacity = bag.capacity,
+			marketRevision = bag.marketRevision,
 			stacks = saved.stacks,
 			individuals = saved.individuals,
 		}
@@ -455,6 +521,7 @@ local function new(dependencies: Dependencies): Service
 		assert(saved.catalogVersion == catalogVersion, "catalogVersion não suportada")
 		assert(saved.ownerUserId == ownerUserId, "snapshot de outro proprietário")
 		local bag = makeBag(saved.capacity)
+		bag.marketRevision = if saved.marketRevision == nil then 0 else integer(saved.marketRevision, 0, MAX_SAFE_INTEGER, "marketRevision")
 		local counts: { [string]: number? } = {}
 
 		local function addCount(itemId: string, amount: number, maxQuantity: number)
@@ -523,6 +590,7 @@ local function new(dependencies: Dependencies): Service
 	return table.freeze({
 		create = create,
 		hasInventory = hasInventory,
+		marketRevision = marketRevision, exchange = exchange,
 		add = add,
 		remove = remove,
 		removeIndividual = removeIndividual,

@@ -11,6 +11,9 @@ local saddleSavings: { [string]: number? } = { sela_trilha = 1, sela_marchador =
 return HorseTraining.new({
 	now = os.time,
 	get = HorseRegistryService.get,
+	historicalOwner = function(owner: number, id: string): boolean
+		return HorseRegistryService.historical(owner, id) ~= nil
+	end,
 	growth = BreedingService.growth,
 	potential = function(owner: number, id: string): { [string]: number }?
 		local genetics = BreedingService.getGenetics(owner, id)

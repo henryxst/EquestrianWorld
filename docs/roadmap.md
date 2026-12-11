@@ -10,8 +10,8 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 | 4 · Inventário e equipamentos | Catálogo piloto, pilhas, limites, compatibilidade, propriedade e equipamentos validados em Luau. Validado remotamente no incremento anterior. |
 | 5 · Saúde e cuidados | Simulação temporal, alimentação, hidratação, higiene e condições em recuperação validadas remotamente. Validado remotamente no incremento anterior. |
 | 6 · Genética e reprodução | Linhagem, herança, reprodução e crescimento validados em Luau com aleatoriedade reproduzível. Validado remotamente no incremento anterior. |
-| 7 · Treinamento e progressão | Sessões, curvas, limites e idempotência validados em Luau, com simulação de seis perfis. Incremento atual em revisão. |
-| 8 · Economia | Testar saldo, histórico, preços e idempotência antes de implementar comércio. |
+| 7 · Treinamento e progressão | Sessões, curvas, limites e idempotência validados em Luau, com simulação de seis perfis. Validado remotamente no incremento anterior. |
+| 8 · Economia | Carteiras, loja, mercado equino, oferta bilateral e reconciliação validados remotamente. Incremento atual em revisão. |
 | 9 · Captura e domesticação | Modelar encontros regionais e transições de medo, confiança e aquisição de propriedade. |
 | 10 · Haras e propriedades | Validar propriedade, baias, capacidade, melhorias e alocação de cavalos. |
 | 11 · Competições | Testar elegibilidade, pontuação e classificação para modalidades equestres brasileiras. |
