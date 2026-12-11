@@ -43,7 +43,10 @@ export type Dependencies<G> = {
 	read hasHalter: (number, string) -> boolean,
 	read foodReceipt: (number, string) -> string?,
 	read consumeFood: (number, string, string) -> (),
-	read hasCapacity: (number) -> boolean,
+	read hasCapacity: (number, string) -> boolean,
+	read reserveCapacity: ((number, string) -> ())?,
+	read retainCapacity: ((number, string) -> ())?,
+	read releaseCapacity: ((number, string) -> ())?,
 	read claim: (string) -> Claim?,
 	read claims: () -> { [string]: Claim },
 	read acquire: (string, string, Animal<G>, Intent) -> Claim,
@@ -262,13 +265,16 @@ local function new<G>(deps: Dependencies<G>, config: Config)
 	end
 
 	local function sweep(at: number)
+		local release = deps.releaseCapacity
 		for id, record in pairs(state.active) do
 			if record then
 				local committed = record.pending ~= nil and deps.claim(id) ~= nil
 				if record.expiresAt <= at and not committed then
+					if record.pending and release then release(record.pending.owner, id) end
 					state.active[id] = nil
 					addEvent(id, at, "expired", if record.lease then record.lease.owner else nil)
 				elseif record.lease and record.lease.deadline <= at and not committed then
+					if record.pending and release then release(record.pending.owner, id) end
 					local updated = table.clone(record)
 					updated.pending = nil
 					local projected = projection(updated, at)
@@ -515,7 +521,7 @@ local function new<G>(deps: Dependencies<G>, config: Config)
 		assert(lease.tamingAt and at - lease.tamingAt >= cfg.tamingSeconds and lease.sessions >= cfg.familiarizations
 			and record.trust >= cfg.trustTarget and record.fear <= 32 and record.reception >= 20, "domesticação incompleta")
 		assert(lease.halterId and deps.hasHalter(actor, lease.halterId), "cabresto indisponível")
-		assert(deps.hasCapacity(actor), "plantel sem capacidade")
+		assert(deps.hasCapacity(actor, record.id), "plantel sem capacidade")
 	end
 
 	local function finish(actor: number, id: string, version: number, sequence: number): Receipt
@@ -549,6 +555,7 @@ local function new<G>(deps: Dependencies<G>, config: Config)
 				allowedFinish(actor, staged, lease, at)
 				intent = table.freeze({ owner = actor, at = at, lease = version, sequence = sequence,
 					trust = math.floor(staged.trust * 0.4) })
+				if deps.reserveCapacity then deps.reserveCapacity(actor, id) end
 				staged.pending = intent
 				state.active[id], record = staged, staged
 			end
@@ -568,6 +575,7 @@ local function new<G>(deps: Dependencies<G>, config: Config)
 
 	local function releaseAt(record: Encounter<G>, actor: number, at: number, reason: string)
 		assert(not record.pending or not deps.claim(record.id), "aquisição registrada requer reconciliação")
+		if record.pending and deps.releaseCapacity then deps.releaseCapacity(actor, record.id) end
 		local next = table.clone(record)
 		next.pending = nil
 		next = projection(next, at)
@@ -771,6 +779,12 @@ local function new<G>(deps: Dependencies<G>, config: Config)
 				table.insert(next.history, table.freeze({ id = id, at = stamp, outcome = outcome,
 					owner = if row.owner == nil then nil else owner(row.owner) }))
 				last = stamp
+			end
+			local retain = deps.retainCapacity
+			if retain then
+				for id, record in pairs(next.active) do
+					if record and record.pending and not deps.claim(id) then retain(record.pending.owner, id) end
+				end
 			end
 			state = next
 			sweep(at)

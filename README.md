@@ -26,9 +26,11 @@ luau tests/Breeding.test.luau
 luau tests/HorseTraining.test.luau
 luau tests/Economy.test.luau
 luau tests/WildEncounters.test.luau
+luau tests/PropertyManagement.test.luau
 luau scripts/simulate-training.luau
 luau scripts/simulate-economy.luau
 luau scripts/simulate-capture.luau
+luau scripts/simulate-properties.luau
 ```
 
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
@@ -54,10 +56,11 @@ No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciad
 - [Treinamento, progressão e simulação](docs/treinamento-progressao.md)
 - [Economia, mercado e comércio](docs/economia-comercio.md)
 - [Exploração, captura e domesticação](docs/exploracao-domesticacao.md)
+- [Haras, fazendas e propriedades](docs/haras-propriedades.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)
 - [Continuidade e validação](docs/continuidade.md)
 - [Regras de contribuição e automação](AGENTS.md)
 
-O repositório oficial é [henryxst/EquestrianWorld](https://github.com/henryxst/EquestrianWorld). Trabalhe em branch de desenvolvimento e submeta alterações por pull request para `main`.
+O repositório oficial é [henryxst/EquestrianWorld](https://github.com/henryxst/EquestrianWorld). Trabalhe em branch de desenvolvimento e submeta alterações por pull request à branch que contém o último incremento do qual a entrega depende.

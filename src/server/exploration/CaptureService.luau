@@ -51,7 +51,12 @@ local function new(world: World, config: WildEncounters.Config)
 			return if Inventory.hasInventory(owner) then Inventory.captureFoodReceipt(owner, receipt) else nil
 		end,
 		consumeFood = Inventory.consumeCaptureFood,
-		hasCapacity = world.capacity or function(owner: number): boolean return #Registry.list(owner) < 8 end,
+		hasCapacity = function(owner: number, id: string): boolean
+			return (not world.capacity or world.capacity(owner)) and Registry.canAcquire(owner, "capture", id)
+		end,
+		reserveCapacity = function(owner: number, id: string) Registry.reserveCapacity(owner, "capture", id) end,
+		retainCapacity = function(owner: number, id: string) Registry.retainCapacity(owner, "capture", id) end,
+		releaseCapacity = function(owner: number, id: string) Registry.releaseCapacity(owner, "capture", id) end,
 		claim = function(id: string): WildEncounters.Claim?
 			local horse = Registry.getCapture(id)
 			local origin = if horse then horse.captureOrigin else nil

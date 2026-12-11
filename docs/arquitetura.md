@@ -53,6 +53,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 
 `RegionCatalog` define populações fictícias e limites. `WildEncounters` determina geração, comportamento, acesso e reserva em Luau puro. `CaptureAcquisition` confirma o registro pelo identificador da captura e completa genética e cuidados. `CaptureService` conecta o inventário e o domínio a um adaptador confiável de acesso, presença e capacidade. [Contratos e simulações](exploracao-domesticacao.md)
 
+## Haras, fazendas e propriedades
+
+`PropertyManagement` controla terreno, instalações, alocações e permissões. `PropertyCatalog` define custos, requisitos e pontos lógicos. `CapacityService` compartilha vagas e reservas entre registro, reprodução, captura e mercado. O registro contabiliza cavalos, o inventário controla o depósito e a economia confirma investimentos por recibo. `PropertyService` integra as operações no servidor e a restauração recompõe as reservas pelas intenções de captura e gestação. [Contratos, balanceamento e simulações](haras-propriedades.md)
+
 ## Contratos propostos para a primeira fatia
 
 - **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.

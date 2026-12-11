@@ -6,7 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BreedCatalog = require(ReplicatedStorage.EquestrianShared.catalog.BreedCatalog)
 local HorseRegistry = require(script.Parent.HorseRegistry)
 
+local Capacity = require(script.Parent.Parent.properties.CapacityService)
+
 return HorseRegistry.new({
+	capacity = Capacity,
 	generateId = function(): string
 		return HttpService:GenerateGUID(false)
 	end,

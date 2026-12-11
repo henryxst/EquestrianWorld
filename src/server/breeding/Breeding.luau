@@ -44,6 +44,9 @@ export type Dependencies<G> = {
 	read listIds: (number) -> { string },
 	read getBirth: (number, string) -> Horse?,
 	read createFoal: (number, string, Profile) -> Horse,
+	read canReserveBirth: ((number) -> boolean)?,
+	read reserveBirth: ((number, string) -> ())?,
+	read retainBirth: ((number, string) -> ())?,
 	read getBodyCondition: (number, string) -> number?,
 	read allowsCoat: (string, string) -> boolean,
 	read genetics: Genetics<G>,
@@ -431,6 +434,7 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 		integer(sequence, 1, MAX_INT, "sequence")
 		requireAttempt(state, sireId, mareId, sequence, at)
 		local chance = eligibilityAt(owner, state, sire, mare, at)
+		if deps.canReserveBirth then assert(deps.canReserveBirth(owner), "plantel sem capacidade para parto") end
 		local pregnancy: Pregnancy<G>? = nil
 		if genetics.roll(deps.random) < chance then
 			local id = identifier(deps.generateId(), "pregnancyId")
@@ -448,6 +452,7 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 			sireId = sireId, mareId = mareId, at = at, sequence = sequence,
 			pregnancyId = if pregnancy then pregnancy.id else nil,
 		})
+		if pregnancy and deps.reserveBirth then deps.reserveBirth(owner, pregnancy.id) end
 		record(state, result, pregnancy)
 		if pregnancy then pregnancyOwners[pregnancy.id] = owner end
 		state.at = at
@@ -648,7 +653,9 @@ local function new<G>(deps: Dependencies<G>, options: Config?)
 				assert(state.pregnancies[horse.birthId] or state.founders[id], "gestação de potro registrado ausente")
 			end
 		end
-		for id in pairs(state.pregnancies) do
+		local retain = deps.retainBirth
+		for id, pregnancy in pairs(state.pregnancies) do
+			if retain and pregnancy and not (deps.historicalBirth or deps.getBirth)(owner, id) then retain(owner, id) end
 			pregnancyOwners[id] = owner
 		end
 		state.at = now

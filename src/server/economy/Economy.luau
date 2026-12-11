@@ -68,6 +68,10 @@ local EXPENSE = {
 	training = true, breeding = true, transport = true, upkeep = true, improvement = true, competition_entry = true,
 }
 
+local PROPERTY_EXPENSE: { [string]: boolean? } = {
+	property_acquisition = true, property_build = true, property_upkeep = true,
+}
+
 local function integer(value: unknown, min: number, max: number, field: string): number
 	assert(type(value) == "number" and value >= min and value <= max and value % 1 == 0, field .. " inválido")
 	return value
@@ -276,15 +280,29 @@ local function new(deps: Dependencies, options: Config?)
 		end)
 	end
 
-	local function debit(owner: number, request: string, purpose: string, amount: number): Receipt
+	local function debit(owner: number, request: string, purpose: string, amount: number, reference: string?): Receipt
 		return exclusive(function()
-			assert(EXPENSE[identifier(purpose, "despesa")], "despesa inválida")
-			local existing = previous(owner, request, "debit", nil, amount, nil, nil, nil, purpose, nil)
+			identifier(purpose, "despesa")
+			assert(EXPENSE[purpose] or PROPERTY_EXPENSE[purpose], "despesa inválida")
+			if PROPERTY_EXPENSE[purpose] then identifier(reference, "referência da propriedade")
+			else assert(reference == nil, "referência de despesa inesperada") end
+			local existing = previous(owner, request, "debit", reference, amount, nil, nil, nil, purpose, nil)
 			if existing then return existing end
-			local tx = transaction(owner, request, "debit", amount, nil, nil, nil, nil, purpose, nil)
+			local tx = transaction(owner, request, "debit", amount, nil, reference, nil, nil, purpose, nil)
 			accept(state, tx, payments(state, tx))
 			return tx
 		end)
+	end
+
+	local function propertyPayments(owner: number): { [string]: Receipt }
+		user(owner)
+		local result: { [string]: Receipt } = {}
+		for _, tx in ipairs(state.journal) do
+			if tx.actor == owner and tx.kind == "debit" and tx.reason and PROPERTY_EXPENSE[tx.reason] then
+				result[tx.requestId] = tx
+			end
+		end
+		return result
 	end
 
 	local function transfer(owner: number, request: string, other: number, amount: number): Receipt
@@ -635,7 +653,8 @@ local function new(deps: Dependencies, options: Config?)
 				local reasoned = operation == "credit" or operation == "debit"
 				assert((other ~= nil) == bilateral and (count ~= nil) == itemTransaction
 					and (instance == nil or operation == "item_sell") and (version ~= nil) == (operation == "offer")
-					and (reason ~= nil) == reasoned and (subject ~= nil) == (operation ~= "transfer" and operation ~= "debit"),
+					and (reason ~= nil) == reasoned and (subject ~= nil) == (operation ~= "transfer" and
+						(operation ~= "debit" or (reason ~= nil and PROPERTY_EXPENSE[reason] == true))),
 					"campos de transação incompatíveis")
 				local expectedFee = if operation == "horse" or operation == "offer" then fee(amount) else 0
 				assert(row.fee == expectedFee, "taxa incompatível")
@@ -666,7 +685,7 @@ local function new(deps: Dependencies, options: Config?)
 				elseif operation == "credit" then
 					assert(other == nil and subject and reason and INCOME[reason], "origem de crédito inválida")
 				elseif operation == "debit" then
-					assert(other == nil and reason and EXPENSE[reason], "origem de débito inválida")
+					assert(other == nil and reason and (EXPENSE[reason] or PROPERTY_EXPENSE[reason]), "origem de débito inválida")
 				else
 					assert(other, "destino da transferência ausente")
 				end
@@ -701,8 +720,9 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	return table.freeze({
-		currency = CURRENCY, createWallet = createWallet, balance = balance, canAfford = canAfford, history = history,
-		credit = credit, debit = debit, transfer = transfer, quote = quote, buyItem = buyItem, sellItem = sellItem,
+		currency = CURRENCY, createWallet = createWallet,
+		hasWallet = function(owner: number): boolean return state.wallets[user(owner)] ~= nil end, balance = balance, canAfford = canAfford, history = history,
+		credit = credit, debit = debit, transfer = transfer, propertyPayments = propertyPayments, quote = quote, buyItem = buyItem, sellItem = sellItem,
 		estimateHorse = estimate, listHorse = listHorse, listings = listings, cancelListing = cancelListing, buyHorse = buyHorse,
 		offer = offer, getOffer = getOffer, reviseOffer = reviseOffer, cancelOffer = cancelOffer, acceptOffer = acceptOffer,
 		snapshot = snapshot, restore = restore, reconcile = function() reconcile(state) end,

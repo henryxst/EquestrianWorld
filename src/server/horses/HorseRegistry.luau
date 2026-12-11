@@ -59,7 +59,15 @@ export type Snapshot = {
 	horses: { Horse },
 }
 
+type Capacity = {
+	read available: (number, number, string?, string?) -> boolean,
+	read reserve: (number, number, string, string) -> (),
+	read retain: (number, string, string) -> (),
+	read release: (number, string, string) -> (),
+}
+
 export type Dependencies = {
+	capacity: Capacity?,
 	generateId: () -> string,
 	now: () -> number,
 	hasBreed: (string) -> boolean,
@@ -67,6 +75,10 @@ export type Dependencies = {
 
 export type Registry = {
 	read create: (ownerUserId: number, profile: HorseProfile) -> Horse,
+	read canAcquire: (number, string?, string?) -> boolean,
+	read reserveCapacity: (number, string, string) -> (),
+	read retainCapacity: (number, string, string) -> (),
+	read releaseCapacity: (number, string, string) -> (),
 	read createFoal: (number, string, HorseProfile) -> Horse,
 	read getBirth: (number, string) -> Horse?,
 	read getCapture: (string) -> Horse?,
@@ -325,7 +337,38 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return nil
 	end
 
+	local function countOwned(owner: number): number
+		integer(owner, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		local count = 0
+		for _, horse in pairs(byId) do
+			if horse and horse.ownerUserId == owner then count += 1 end
+		end
+		return count
+	end
+
+	local function canAcquire(owner: number, kind: string?, reference: string?): boolean
+		local count = countOwned(owner)
+		local capacity = dependencies.capacity
+		return if capacity then capacity.available(owner, count, kind, reference) else true
+	end
+
+	local function reserveCapacity(owner: number, kind: string, reference: string)
+		local capacity = dependencies.capacity
+		if capacity then capacity.reserve(owner, countOwned(owner), kind, reference) end
+	end
+
+	local function retainCapacity(owner: number, kind: string, reference: string)
+		local capacity = dependencies.capacity
+		if capacity then capacity.retain(owner, kind, reference) end
+	end
+
+	local function releaseCapacity(owner: number, kind: string, reference: string)
+		local capacity = dependencies.capacity
+		if capacity then capacity.release(owner, kind, reference) end
+	end
+
 	local function create(ownerUserId: number, profile: HorseProfile): Horse
+		assert(canAcquire(ownerUserId), "plantel sem capacidade")
 		return register(ownerUserId, profile, nil, nil, nil)
 	end
 
@@ -341,6 +384,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			assert(existing.profile.sireId == profile.sireId and existing.profile.damId == profile.damId
 				and existing.profile.sex == profile.sex and existing.profile.coatId == profile.coatId
 				and existing.profile.breedId == profile.breedId, "birthId pertence a outro nascimento")
+			releaseCapacity(ownerUserId, "birth", birthId)
 			return existing
 		end
 		assert(byBirthId[birthId] == nil, "birthId de cavalo duplicado")
@@ -348,7 +392,9 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		local dam = assert(get(ownerUserId, assert(profile.damId, "nascimento sem mãe")), "mãe fora do plantel")
 		assert(sire.profile.sex == "stallion" and dam.profile.sex == "mare", "sexos dos progenitores incompatíveis")
 		assert(profile.bornAt > sire.profile.bornAt and profile.bornAt > dam.profile.bornAt, "idade do potro incompatível")
-		return register(ownerUserId, profile, birthId, nil, nil)
+		local child = register(ownerUserId, profile, birthId, nil, nil)
+		releaseCapacity(ownerUserId, "birth", birthId)
+		return child
 	end
 
 	local function getCapture(id: string): Horse?
@@ -367,7 +413,10 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			return previous
 		end
 		assert(profile.sireId == nil and profile.damId == nil, "captura sem pedigree registrado")
-		return register(owner, profile, nil, origin, vitals)
+		assert(canAcquire(owner, "capture", origin.id), "plantel sem capacidade")
+		local horse = register(owner, profile, nil, origin, vitals)
+		releaseCapacity(owner, "capture", origin.id)
+		return horse
 	end
 
 	local function replaceState(horse: Horse, nextState: HorseState): Horse
@@ -435,6 +484,7 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		integer(to, 1, MAX_SAFE_INTEGER, "comprador")
 		assert(from ~= to, "mesmo proprietário")
 		identifier(tradeId, "tradeId")
+		assert(canAcquire(to, "purchase", tradeId), "plantel sem capacidade")
 		local horse = assert(get(from, id), "cavalo fora do plantel")
 		local history = table.clone(horse.pastOwners or {})
 		if not table.find(history, from) then
@@ -447,7 +497,9 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		})
 		return function()
 			assert(byId[id] == horse, "registro de cavalo mudou")
+			reserveCapacity(to, "purchase", tradeId)
 			byId[id] = replacement
+			releaseCapacity(to, "purchase", tradeId)
 		end
 	end
 
@@ -474,7 +526,8 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 
 	return table.freeze({
 		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
-		createCaptured = createCaptured, getCapture = getCapture,
+		createCaptured = createCaptured, getCapture = getCapture, canAcquire = canAcquire,
+		reserveCapacity = reserveCapacity, retainCapacity = retainCapacity, releaseCapacity = releaseCapacity,
 		list = list, find = find, historical = historical, historicalBirth = historicalBirth, prepareTransfer = prepareTransfer,
 		snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
 	})

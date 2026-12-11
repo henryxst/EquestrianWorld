@@ -11,6 +11,7 @@ local BreedCatalog = require("../src/shared/catalog/BreedCatalog")
 local Economy = require("../src/server/economy/Economy")
 local HorseMarket = require("../src/server/economy/HorseMarket")
 local Rules = require("../src/server/economy/MarketRules")
+local Capacity = require("../src/server/properties/PlantelCapacity")
 
 local SELLER, BUYER, OTHER = 42, 77, 88
 local START, MARE, SIRE = 4_320_100, "aurora", "garanhao"
@@ -21,10 +22,11 @@ type Saves = {
 	breeding: { [number]: unknown }, market: unknown,
 }
 
-local function new(config: Economy.Config?, capacity: number?, saved: Saves?, at: number?)
+local function new(config: Economy.Config?, capacity: number?, saved: Saves?, at: number?, plantel: typeof(Capacity.new())?)
 	local clock = { at = at or START, failStock = false, failHorse = false, onHorse = nil :: (() -> ())?, roll = 0.1 }
 	local nextHorse, nextItem = 0, 0
 	local registry = HorseRegistry.new({
+		capacity = plantel,
 		now = function() return clock.at end,
 		generateId = function()
 			nextHorse += 1
@@ -84,6 +86,9 @@ local function new(config: Economy.Config?, capacity: number?, saved: Saves?, at
 			return "pregnancy_" .. nextPregnancy
 		end,
 		get = registry.get, getBirth = registry.getBirth, createFoal = registry.createFoal,
+		canReserveBirth = function(actor) return registry.canAcquire(actor) end,
+		reserveBirth = function(actor, id) registry.reserveCapacity(actor, "birth", id) end,
+		retainBirth = function(actor, id) registry.retainCapacity(actor, "birth", id) end,
 		find = registry.find, historical = registry.historical, historicalBirth = registry.historicalBirth,
 		listIds = function(owner)
 			local result: { string } = {}

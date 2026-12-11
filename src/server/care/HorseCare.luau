@@ -5,6 +5,7 @@ type MutableVitals = { health: number, energy: number, trust: number }
 type HorseView = { read state: Vitals }
 type ToolView = { read itemId: string, read durability: number? }
 type Consume = () -> ()
+export type Stock = { read has: (number, string, number) -> boolean, read remove: (number, string, number) -> () }
 
 export type TrainingLoad = { read energy: number, read fatigue: number, read stress: number,
 	read fitness: number, read trust: number }
@@ -467,10 +468,11 @@ local function new(deps: Dependencies, options: Config?)
 		care[id] = state
 	end
 
-	local function consumption(owner: number, itemId: string, amount: number): Consume
-		assert(deps.has(owner, itemId, amount), "item indisponível")
+	local function consumption(owner: number, itemId: string, amount: number, stock: Stock?): Consume
+		local source = stock or deps
+		assert(source.has(owner, itemId, amount), "item indisponível")
 		return function()
-			deps.remove(owner, itemId, amount)
+			source.remove(owner, itemId, amount)
 		end
 	end
 
@@ -496,7 +498,7 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	local function applyAction(
-		owner: number, kind: Action, request: Object, state: State, vitals: MutableVitals, at: number, env: Environment
+		owner: number, kind: Action, request: Object, state: State, vitals: MutableVitals, at: number, env: Environment, stock: Stock?
 	): (string?, Consume?)
 		local n, max = state.needs, cfg.needMax
 		if kind == "feed" then
@@ -505,7 +507,7 @@ local function new(deps: Dependencies, options: Config?)
 			local amount = integer(request.amount, 1, food.maxPortions, "amount")
 			assert(n.fitness >= max * food.minFitness / 100, "alimento restrito pelo condicionamento")
 			assert(n.satiety < max, "saciedade completa")
-			local consume = consumption(owner, id, amount)
+			local consume = consumption(owner, id, amount, stock)
 			n.satiety = math.min(max, n.satiety + food.satiety * amount)
 			vitals.energy = math.min(VITAL_MAX, vitals.energy + food.energy * amount)
 			return id, consume
@@ -514,7 +516,7 @@ local function new(deps: Dependencies, options: Config?)
 			assert(source == "trough" or source == "river" or source == "container", "fonte de água inválida")
 			assert(n.hydration < max, "hidratação completa")
 			local water = WATER[source]
-			local consume = if water.itemId then consumption(owner, water.itemId, 1) else nil
+			local consume = if water.itemId then consumption(owner, water.itemId, 1, stock) else nil
 			n.hydration = math.min(max, n.hydration + water.hydration)
 			return source, consume
 		elseif kind == "rest" then
@@ -563,11 +565,12 @@ local function new(deps: Dependencies, options: Config?)
 		return id, nil
 	end
 
-	local function act(owner: number, horseId: string, raw: unknown, setting: string?): Assessment
+	local function act(owner: number, horseId: string, raw: unknown, setting: string?, stock: Stock?): Assessment
 		local horse = ownedHorse(owner, horseId)
 		local original = stateFor(horseId)
 		local request = object(raw, "request")
 		local kind = action(request.kind)
+		assert(not stock or kind == "feed" or kind == "water", "estoque externo apenas para alimento e água")
 		local sequence = integer(request.sequence, 1, MAX_INTEGER, "sequence")
 		assert(sequence == original.actionSequence + 1, "sequência repetida ou fora de ordem")
 		local at, env = now(), environment(setting)
@@ -578,7 +581,7 @@ local function new(deps: Dependencies, options: Config?)
 		local state = copyState(original)
 		local vitals = { health = horse.state.health, energy = horse.state.energy, trust = horse.state.trust }
 		simulate(state, vitals, at, env, cfg)
-		local detail, consume = applyAction(owner, kind, request, state, vitals, at, env)
+		local detail, consume = applyAction(owner, kind, request, state, vitals, at, env, stock)
 		state.actionSequence = sequence
 		state.lastActions[kind] = at
 		table.insert(state.history, { sequence = sequence, at = at, action = kind, detail = detail })
