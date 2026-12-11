@@ -49,6 +49,7 @@ export type Snapshot = {
 }
 
 export type Service = {
+	read hasInventory: (ownerUserId: number) -> boolean,
 	read create: (ownerUserId: number, capacity: number) -> (),
 	read add: (ownerUserId: number, itemId: string, quantity: number) -> { string },
 	read remove: (ownerUserId: number, itemId: string, quantity: number) -> (),
@@ -236,6 +237,11 @@ local function new(dependencies: Dependencies): Service
 			end
 		end
 		return result
+	end
+
+	local function hasInventory(ownerUserId: number): boolean
+		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		return bags[ownerUserId] ~= nil
 	end
 
 	local function create(ownerUserId: number, capacity: number)
@@ -516,6 +522,7 @@ local function new(dependencies: Dependencies): Service
 
 	return table.freeze({
 		create = create,
+		hasInventory = hasInventory,
 		add = add,
 		remove = remove,
 		removeIndividual = removeIndividual,

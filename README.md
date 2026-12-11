@@ -23,10 +23,14 @@ luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
 luau tests/HorseCare.test.luau
 luau tests/Breeding.test.luau
+luau tests/HorseTraining.test.luau
+luau scripts/simulate-training.luau
 luau-analyze src/shared/catalog/BreedCatalog.luau src/server/horses/HorseRegistry.luau tests/HorseRegistry.test.luau
 luau tests/Inventory.test.luau
 luau tests/HorseCare.test.luau
 luau tests/Breeding.test.luau
+luau tests/HorseTraining.test.luau
+luau scripts/simulate-training.luau
 ```
 
 Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
@@ -49,6 +53,7 @@ No Studio, pressione **Play** e procure por `[Equestrian World] Servidor iniciad
 - [Contratos de inventário e equipamentos](docs/inventario-equipamentos.md)
 - [Contratos de saúde e cuidados](docs/saude-e-cuidados.md)
 - [Genética, reprodução e crescimento](docs/genetica-reproducao.md)
+- [Treinamento, progressão e simulação](docs/treinamento-progressao.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)

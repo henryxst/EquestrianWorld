@@ -6,11 +6,15 @@ type HorseView = { read state: Vitals }
 type ToolView = { read itemId: string, read durability: number? }
 type Consume = () -> ()
 
+export type TrainingLoad = { read energy: number, read fatigue: number, read stress: number,
+	read fitness: number, read trust: number }
+
 export type Dependencies = {
 	read now: () -> number,
 	read random: () -> number,
 	read getHorse: (number, string) -> HorseView?,
 	read commitCareVitals: (number, string, Vitals, Vitals, Consume?) -> (),
+	read commitTraining: ((number, string, Vitals, Vitals, number, number, number) -> ())?,
 	read remove: (number, string, number) -> (),
 	read has: (number, string, number) -> boolean,
 	read getIndividual: (number, string) -> ToolView?,
@@ -421,6 +425,48 @@ local function new(deps: Dependencies, options: Config?)
 		return commit(owner, horseId, horse, state, vitals, nil)
 	end
 
+	local function previewTraining(owner: number, id: string, at: number, setting: string?)
+		local horse = ownedHorse(owner, id)
+		local state = copyState(stateFor(id))
+		integer(at, state.lastUpdatedAt, now(), "instante de treino")
+		local vitals = { health = horse.state.health, energy = horse.state.energy, trust = horse.state.trust }
+		simulate(state, vitals, at, environment(setting), cfg)
+		local needs, scale = state.needs, 100 / cfg.needMax
+		return {
+			health = vitals.health, energy = vitals.energy, trust = vitals.trust,
+			hydration = needs.hydration * scale, satiety = needs.satiety * scale, fatigue = needs.fatigue * scale,
+			stress = needs.stress * scale, bodyCondition = needs.bodyCondition * scale, hooves = needs.hooves * scale,
+			fitness = needs.fitness * scale, severity = peakSeverity(state),
+		}
+	end
+
+	local function applyTraining(
+		owner: number, id: string, at: number, setting: string?, load: TrainingLoad,
+		previousReward: number, sequence: number, gain: number
+	)
+		local publish = assert(deps.commitTraining, "registro de treino indisponível")
+		local horse = ownedHorse(owner, id)
+		local state = copyState(stateFor(id))
+		integer(at, state.lastUpdatedAt, now(), "instante de treino")
+		local vitals = { health = horse.state.health, energy = horse.state.energy, trust = horse.state.trust }
+		simulate(state, vitals, at, environment(setting), cfg)
+		local energy = integer(load.energy, 0, vitals.energy, "energia de treino")
+		local n, max = state.needs, cfg.needMax
+		local function scaled(value: number, label: string): number
+			return math.floor(integer(value, 0, 100, label) * max / 100)
+		end
+		n.fatigue = math.min(max, n.fatigue + scaled(load.fatigue, "fadiga de treino"))
+		n.stress = math.min(max, n.stress + scaled(load.stress, "estresse de treino"))
+		n.fitness = math.min(max, n.fitness + scaled(load.fitness, "condicionamento de treino"))
+		vitals.energy -= energy
+		vitals.trust = math.min(VITAL_MAX, vitals.trust + integer(load.trust, 0, 100, "confiança de treino"))
+		if energy > 0 then
+			state.resting = false
+		end
+		publish(owner, id, horse.state, vitals, previousReward, sequence, gain)
+		care[id] = state
+	end
+
 	local function consumption(owner: number, itemId: string, amount: number): Consume
 		assert(deps.has(owner, itemId, amount), "item indisponível")
 		return function()
@@ -559,7 +605,7 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	return table.freeze({
-		create = create, get = get, getBodyCondition = getBodyCondition, advance = advance, act = act, snapshot = snapshot, restore = restore,
+		create = create, get = get, getBodyCondition = getBodyCondition, advance = advance, act = act, snapshot = snapshot, restore = restore, previewTraining = previewTraining, applyTraining = applyTraining,
 	})
 end
 

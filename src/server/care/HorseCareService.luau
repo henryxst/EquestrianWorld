@@ -13,6 +13,7 @@ return HorseCare.new({
 	end,
 	getHorse = HorseRegistryService.get,
 	commitCareVitals = HorseRegistryService.commitCareVitals,
+	commitTraining = HorseRegistryService.commitTraining,
 	remove = InventoryService.remove,
 	has = InventoryService.has,
 	getIndividual = InventoryService.getIndividual,
