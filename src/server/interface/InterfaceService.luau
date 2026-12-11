@@ -34,6 +34,7 @@ type Options = {
 	read sportsForHorse: ((number, string) -> { Field })?,
 	read championshipsFor: ((number) -> { Card })?,
 	read revisionFor: ((number) -> number?)?,
+	read visualFor: ((number, string) -> { Field })?,
 	read storage: ("memory" | "test")?,
 	read allowsAction: ((number, Action) -> boolean)?,
 }
@@ -137,6 +138,7 @@ local function horseProfile(owner: OwnerView, horse: Horse, options: Options): D
 				Model.meter("Velocidade", p.attributes.speed), Model.meter("Resistência", p.attributes.endurance),
 				Model.meter("Agilidade", p.attributes.agility) } },
 			{ title = "Especializações", fields = specialties }, { title = "Histórico", fields = history },
+			{ title = "Aparência", fields = if options.visualFor then options.visualFor(owner.userId, horse.id) else {} },
 		},
 	} } }
 end

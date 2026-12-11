@@ -768,9 +768,23 @@ local function new(deps: Dependencies)
 		end)
 	end
 
+	local function hasActiveEntrant(owner: number, horse: string): boolean
+		user(owner)
+		identifier(horse, "cavalo")
+		local stamp = now()
+		for _, event in pairs(events) do
+			local entry = event.entries[owner]
+			if entry and entry.horse == horse and not entry.withdrawn and entry.connected
+				and not event.exclusions[owner] and phase(event, stamp) == "em_andamento" then
+				return true
+			end
+		end
+		return false
+	end
+
 	return table.freeze({
 		create = create, eligibility = eligibility, enter = enter, withdraw = withdraw, connected = connected,
-		cancel = cancel, begin = begin, stop = stop, assess = assess, finalize = finalize, view = view, browse = browse, ranking = ranking,
+		cancel = cancel, begin = begin, stop = stop, assess = assess, finalize = finalize, view = view, browse = browse, ranking = ranking, hasActiveEntrant = hasActiveEntrant,
 		historyHorse = function(horse: string) return history(identifier(horse, "cavalo"), nil) end,
 		historyPlayer = function(owner: number) return history(nil, user(owner)) end,
 		horseTitles = function(horse: string) return titles(identifier(horse, "cavalo"), nil) end,

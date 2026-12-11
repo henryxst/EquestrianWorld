@@ -51,6 +51,13 @@ local function start()
 	end
 	local request, reply, update = event("Request"), event("Reply"), event("Update")
 	local pending: { [Player]: boolean } = {}
+	local characters: { [Player]: RBXScriptConnection } = {}
+	local function track(player: Player)
+		pending[player] = true
+		characters[player] = player.CharacterRemoving:Connect(function()
+			runtime.resetMount(player.UserId, "respawn")
+		end)
+	end
 	local stopping = false
 
 	local function report(player: Player, state: string)
@@ -76,16 +83,19 @@ local function start()
 			local result = gateway.handle(player.UserId, raw)
 			if result and player.Parent == Players then reply:FireClient(player, result) end
 		end),
-		Players.PlayerAdded:Connect(function(player: Player) pending[player] = true end),
+		Players.PlayerAdded:Connect(track),
 		Players.PlayerRemoving:Connect(function(player: Player)
 			pending[player] = nil
+			local reset = characters[player]
+			if reset then reset:Disconnect(); characters[player] = nil end
+			runtime.resetMount(player.UserId, "disconnected")
 			gateway.forget(player.UserId)
 			if session.available(player.UserId) then runtime.disconnect(player.UserId) end
 			session.leave(player.UserId)
 		end),
 	}
 	folder.Parent = ReplicatedStorage
-	for _, player in ipairs(Players:GetPlayers()) do pending[player] = true end
+	for _, player in ipairs(Players:GetPlayers()) do track(player) end
 
 	task.spawn(function()
 		session.start()
@@ -97,6 +107,7 @@ local function start()
 			end
 			enterPending()
 			session.tick()
+			runtime.sweepMounts()
 			task.wait(2)
 		end
 	end)
@@ -104,6 +115,11 @@ local function start()
 	game:BindToClose(function()
 		stopping = true
 		for _, connection in ipairs(connections) do connection:Disconnect() end
+		for player, connection in pairs(characters) do
+			connection:Disconnect()
+			runtime.resetMount(player.UserId, "shutdown")
+		end
+		table.clear(characters)
 		folder:Destroy()
 		local deadline = os.clock() + 12
 		repeat
