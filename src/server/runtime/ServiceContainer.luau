@@ -17,6 +17,7 @@ local WorldSnapshots = require(script.Parent.Parent.persistence.WorldSnapshots)
 local WorldSession = require(script.Parent.Parent.persistence.WorldSession)
 local Gateway = require(script.Parent.RemoteGateway)
 local Actions = require(script.Parent.PlayerActions)
+local Visual = require(script.Parent.Parent.mount.VisualService)
 
 local function makeDriver()
 	local wild = Capture.new({
@@ -83,6 +84,7 @@ end
 local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> ())
 	local driver, disconnect, competitions = makeDriver()
 	local random = Random.new()
+	local visual = Visual.new(competitions.hasActiveEntrant)
 	local session = WorldSession.new(storage, driver, {
 		key = "world_v1", session = HttpService:GenerateGUID(false),
 		server = if game.JobId ~= "" then game.JobId else HttpService:GenerateGUID(false),
@@ -95,6 +97,19 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 	local view = Interface.new({
 		storage = if persistent then "test" else "memory",
 		revisionFor = session.revision,
+		visualFor = function(owner, id)
+			local horse = visual.horseFor(owner, id)
+			if not horse then return {} end
+			local fields: { Model.Field } = {
+				{ label = "Modelo 3D", value = if horse.modelStatus == "ready" then "Aprovado para integração" else "Aguardando ativo compatível" },
+				{ label = "Contexto", value = horse.context },
+			}
+			if horse.appearance then table.insert(fields, { label = "Pelagem registrada", value = horse.appearance.coat }) end
+			for _, equipment in ipairs(horse.equipment) do
+				table.insert(fields, { label = "Equipamento autorizado", value = equipment.itemId })
+			end
+			return fields
+		end,
 		allowsAction = function(_owner, action)
 			if not Gateway.supports(action.kind) then return false end
 			if action.kind == "train" then return action.reference ~= nil and Actions.workOnGround(action.reference) end
@@ -132,7 +147,12 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			return result
 		end,
 	})
-	return { session = session, read = view.read, apply = Actions.apply, disconnect = disconnect }
+	return {
+		session = session, read = view.read, apply = Actions.apply,
+		resetMount = visual.mounts.invalidateRider,
+		disconnect = disconnect,
+		sweepMounts = visual.mounts.tick,
+	}
 end
 
 return table.freeze({ new = new })

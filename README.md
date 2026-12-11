@@ -31,6 +31,7 @@ luau tests/Competitions.test.luau
 luau tests/InterfaceExperience.test.luau
 luau tests/WorldPersistence.test.luau
 luau tests/PersistenceIntegration.test.luau
+luau tests/VisualContracts.test.luau
 luau scripts/simulate-training.luau
 luau scripts/simulate-economy.luau
 luau scripts/simulate-capture.luau
@@ -65,6 +66,8 @@ No Studio, pressione **Play** para acessar o Caderno do Haras com sessão de jog
 - [Competições, campeonatos e eventos](docs/competicoes-eventos.md)
 - [Interfaces, HUD e experiência](docs/interfaces-experiencia.md)
 - [Persistência, integração e segurança](docs/persistencia-seguranca.md)
+- [Contratos 3D, rig e montaria](docs/contratos-3d.md)
+- [Pipeline 3D e portões de qualidade](docs/pipeline-3d.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)

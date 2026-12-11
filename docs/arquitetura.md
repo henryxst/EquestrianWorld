@@ -69,12 +69,11 @@ Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o 
 
 `ServiceContainer` reúne os serviços existentes. `WorldSnapshots` salva e restaura um agregado do mundo, e `WorldSession` usa revisões, lease com vencimento e fencing. O modo padrão usa memória; DataStore real está restrito ao ambiente de teste no Studio. O gateway valida remotes e autoriza apenas operações pessoais cobertas pelo piloto. [Arquitetura de gravação, ameaças e recuperação](persistencia-seguranca.md)
 
-## Contratos propostos para a primeira fatia
+## Apresentação 3D e montaria
 
-- **Montaria**. O cliente solicita montar um identificador de cavalo. O servidor resolve a entidade, verifica se o jogador está vivo, permissão, distância e frequência, e reserva o cavalo antes de qualquer operação que ceda a execução. A confirmação replica o ocupante e o estado aos observadores.
-- **Ciclo de vida**. Estados previstos: livre, montando, montado e desmontando. Rejeição ou falha libera reservas incompletas. Morte, respawn, saída e remoção do cavalo cancelam sessões, limpam conexões e restauram um estado consistente. Desmontagem exige um ponto seguro.
-- **Movimento**. Validar colisão, inclinação, velocidade e estratégia de network ownership no Studio com dois clientes antes de escolher o controlador definitivo. O servidor decide transições e estabelece os limites de movimento. O ciclo visual segue o deslocamento medido para reduzir deslizamento.
-- **Persistência futura**. Planejar chaves estáveis, versão de esquema e migrações para registros de cavalo, haras e genealogia. Para gravações concorrentes, avaliar `UpdateAsync`, idempotência, tratamento de erro e retry limitado. Executar em ambiente de teste com dados isolados.
+`src/shared/visual` concentra contratos Luau puros para manifestos, rig semântico, análise de contato dos cascos, catálogo de animações, andamento e aparência. A projeção vincula dados autorizados pelo `horseId` e mantém separadas a fase de crescimento e a disponibilidade de um modelo. A seleção futura exige versão do ativo e rig aprovados. O `Workspace` e os assets importados ainda aguardam integração espacial.
+
+`src/server/mount` contém `MountState`, que gerencia reservas, confirmações e recuperação por cavalo e cavaleiro, e `VisualService`, que integra o domínio à aba Aparência. A limpeza de sessão, saída e remoção de personagem passam pelo bootstrap. Confirmação física, posicionamento, morte e remoção da entidade devem ser atestados por um adaptador da engine antes de expor montaria. O gateway vigente mantém seus comandos existentes. A projeção visual reutiliza o agregado durável sem alterar o esquema de persistência. [Contratos de assets, rig, animação e montaria](contratos-3d.md) · [Pipeline e critérios de aprovação](pipeline-3d.md)
 
 ## Critérios antes de expandir
 

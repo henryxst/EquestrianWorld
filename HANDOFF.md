@@ -2,24 +2,26 @@
 
 ## Estado atual
 
-A Etapa 13 segue em `dev/persistencia-seguranca`, com base no commit `79ca504` de `dev/interfaces-experiencia`. A revisão é incremental. [PR #11](https://github.com/henryxst/EquestrianWorld/pull/11)
+A Etapa 14 segue em `dev/contratos-3d-animacao`, com base em `e230faa` de `dev/persistencia-seguranca`. A revisão é incremental sobre a Etapa 13. [PR #12, base da Etapa 14](https://github.com/henryxst/EquestrianWorld/pull/12)
 
-O bootstrap central liga os serviços ao agregado versionado do mundo e conecta as interfaces prioritárias a projeções reais. A configuração padrão usa memória. O adaptador Roblox DataStore exige Studio e uma configuração isolada de teste. O mundo piloto aceita apenas um gravador com lease e fencing. O gateway bloqueia captura espacial, competição pelo cliente e transações bilaterais, embora os serviços puros permaneçam disponíveis para testes. [Modelo de ameaças, remotes e recuperação](docs/persistencia-seguranca.md)
+A entrega define manifestos versionados, rig semântico, catálogo de animações, análise de marcha, projeção de aparência e reserva de montaria autoritativa. O servidor lê os dados existentes de cavalo, crescimento, saúde, equipamento e contexto. A aba Aparência representa o estado autorizado. O adaptador espacial de montaria permanece desabilitado. A Aurora é o piloto de uma égua Mangalarga Marchador adulta de marcha picada, com manifesto pendente. [Contratos 3D](docs/contratos-3d.md) · [Plano da Aurora](docs/aurora.md)
 
-## Registro de testes
+A configuração padrão continua em memória. A Etapa 13 manteve DataStore isolado no Studio, um gravador com lease/fencing e admissão restrita no gateway. Suas regressões foram reexecutadas. [Persistência, ameaças e recuperação](docs/persistencia-seguranca.md)
+
+## Registro de testes da Etapa 14
 
 | Verificação | Resultado |
 | --- | --- |
-| Luau CLI 0.749 · dez suítes anteriores | 253 regressões aprovadas, zero reprovadas. |
-| `tests/WorldPersistence.test.luau` e `tests/PersistenceIntegration.test.luau` | 29 testes de persistência e segurança mais 2 testes de integração. Total de 284. |
-| `luau --coverage` · doze suítes | WorldSchema 98/98, WorldSession 200/203, WorldSnapshots 41/43, MemoryStorage 26/26, RemoteGateway 61/63, TransportProtocol 27/27 linhas instrumentadas. |
-| Simulações anteriores | Cinco scripts reexecutados com sucesso. |
-| `luau-analyze` e Luau Language Server 1.70.1 | Análise dos módulos puros, testes e simulações aprovada. Todo `src` passou com definições oficiais da API Roblox e sourcemap. |
-| `luau-compile`, Rojo 7.7.1 | 74 arquivos compilados. Build e sourcemap confirmaram 11 ModuleScripts novos nas camadas previstas. Os RemoteEvents são registrados pelo bootstrap em runtime. |
-| Links internos e diff Git | Verificados. |
+| Luau CLI 0.749 · treze suítes | 284 regressões e 27 casos novos, 311 aprovados. Inclui validação de manifestos, compatibilidade e mapeamento de rig, catálogos sem IDs, fase e dissociação, transições, ocupação, desmontagem e recuperação, aparência, crescimento e integração. |
+| Cinco simulações existentes | Captura, competições, economia, propriedades e treinamento concluídas com código de saída zero. |
+| Cobertura por linha instrumentada | AssetContract 95/98, AnimationCatalog 36/39, RigContract 63/63, Footfall 108/109, GaitState 69/70, Presentation 52/52 e MountState 124/125. |
+| Luau estático e Rojo | `luau-analyze` passou nos módulos puros, testes e scripts. Luau LSP 1.70.1 analisou todo `src` com tipos Roblox. `luau-compile` passou em 84 arquivos. Rojo 7.7.1 gerou o place e o sourcemap. |
+| Blender 4.3.2 headless | Fixture sintético circular via FBX preservou 135 vértices, 45 triângulos, 46 ossos, 23 attachments e ação nos quadros 1–24. A diferença máxima de dimensão foi 0,00000018 m. A dobra foi de 0,5 rad antes e depois, com deslocamento máximo de vértice de 0,30097987 m antes e 0,30097991 m depois. O hash do original se manteve. |
+| Inspetor Blender | Abriu a cópia em modo de inspeção e registrou o manifesto de fixture. Dois ensaios negativos recusaram arquivo ausente e falta de licença. |
+| Documentação e diff | Links relativos e espaços no diff verificados. |
 
-A simulação integral preservou cavalo capturado, estoque, XP, genoma da gestação, nascimento, resultado e premiação em três sessões. O segundo cenário recuperou uma falha interna durante compra de cavalo e uma confirmação de escrita perdida, sem duplicar débito ou cavalo. A implementação mantém a mesma revisão pendente quando a confirmação se perde, se recusa a sobrescrever uma sessão nova e bloqueia o mundo após falha inesperada de domínio. O cliente distingue uma ação registrada em sessão de um resultado já salvo. Em memória, a interface sinaliza que a sessão é temporária.
+Arquivos de build, testes, relatórios e fixtures são gerados em `build/` e ficam fora do place versionado. Os comandos de reprodução e as fontes consultadas estão no [pipeline 3D](docs/pipeline-3d.md). [Decisões verificadas](LEARNINGS.md)
 
 ## Pendências e sequência
 
-Nenhum jogo foi publicado e nenhum DataStore real foi acessado. Validação de orçamento, remotes, troca de servidor, dois clientes, UI mobile, latência e encerramento real depende do Roblox Studio e de um place de teste isolado. Comércio bilateral, captura espacial e inscrição/premiação por remotes ficam desabilitados no piloto. O próximo incremento, após revisão, é Contratos 3D. [Roadmap](docs/roadmap.md)
+O Blender real ainda precisa de referências autorizadas, seleção do ativo, anatomia, rig e skinning da Aurora, medição da marcha, bake e comparativo visual. O Studio precisa do Importador 3D, validação de rig, clipes, permissões, colisões, streaming, replicação da montaria, desmontagem segura, disputa entre dois clientes e benchmark móvel. O Codex Web executou lógica e validação estática de Roblox e ensaio técnico Blender. A validação do jogo, DataStore real, publicação e IDs de produção permanecem pendentes. A auditoria da Etapa 15 começa após revisão desta entrega. [Roadmap](docs/roadmap.md)
