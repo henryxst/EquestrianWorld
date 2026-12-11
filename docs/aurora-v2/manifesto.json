@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "aurora_v2_experimental",
+  "version": 2,
+  "status": "pending",
+  "visualDecision": "rejected_as_base",
+  "breed": "mangalarga_marchador",
+  "sex": "mare",
+  "ageBand": "adult",
+  "targetWithersMeters": 1.6,
+  "targetCoat": "castanho",
+  "targetMane": "long_black",
+  "targetTail": "long_black",
+  "sourceProject": "185a39f0-6973-4b02-a84b-e105ac02bc11",
+  "original": {
+    "submissionId": "7b89d28f-7dc5-40b6-867d-54309c8b5e2f",
+    "name": "bay-mangalarga-mare-detailed.glb",
+    "sha256": "bc8ac7b6378a4c48dee77f095173ab37defe7458cbde6336877457cb8bcfafe1",
+    "metrics": "malha-v1.json",
+    "observations": ["standalone_reference", "unverified_anatomical_scale"]
+  },
+  "candidate": {
+    "submissionId": "e3ad17f7-48c7-4820-9d65-72df9a7e3dbb",
+    "name": "aurora-v2-thrixel.glb",
+    "sha256": "5a12a5d591cce3b3326906922e95dcd60d954f490801a65347113612c211f940",
+    "metrics": "malha-v2.json",
+    "observations": ["rider_and_tack_in_same_mesh", "non_neutral_pose", "unverified_anatomical_scale"],
+    "license": {
+      "origin": "Thrixel",
+      "reference": "https://thrixel.com/terms-of-service",
+      "label": "CC BY 4.0 — Thrixel free plan output, excluding third-party rights",
+      "commercial": true,
+      "modify": true
+    }
+  }
+}

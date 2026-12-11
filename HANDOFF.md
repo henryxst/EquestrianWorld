@@ -8,6 +8,10 @@ A branch `backup/v0.1.0-auditoria` conserva o commit auditado `a8f22e991ae17bb83
 
 A auditoria corrigiu fechamento de sessão durante ações ou concessão, preservação de recibo na UI após uma resposta temporária, aceitação de rigs menores com anatomia essencial e validação dos manifestos equinos. Montaria física, captura espacial, comércio bilateral e competição pelo cliente continuam fechados no piloto. [Riscos e evidências](docs/riscos-e-pendencias.md) · [Matriz de requisitos](docs/matriz-requisitos.md)
 
+## Produção visual 01
+
+A [revisão experimental da Aurora V2](docs/aurora-v2.md) inspecionou os GLBs e a exportação técnica no Blender. A tentativa incluiu cavaleiro e arreios na malha. Preservar a V1 como base para correções localizadas, aguardar revisão da anatomia e confirmar o custo total antes de qualquer tentativa futura no Thrixel.
+
 ## Registro de testes da Etapa 15
 
 - 317 testes aprovados em 13 suítes. Foram reexecutados os 311 anteriores, adicionados seis casos e ampliadas duas simulações no teste integral.
