@@ -3,6 +3,8 @@
 local Shared = game:GetService("ReplicatedStorage").EquestrianShared
 local Rules = require(Shared.world.PilotRules)
 local Vale = require(Shared.world.Vale)
+local Layout = require(Shared.world.RuralLayout)
+local Budget = require(Shared.world.ValeBudget)
 local Plan = require(Shared.world.BuildingPlan)
 local Items = require(Shared.catalog.ItemCatalog)
 local Map = require(script.Parent.ValeService)
@@ -17,11 +19,6 @@ local Breeding = require(script.Parent.Parent.breeding.BreedingService)
 local Economy = require(script.Parent.Parent.economy.EconomyService)
 
 export type Intent = { read kind: string, read target: string, read reference: string?, read requestId: string }
-local vendors = table.freeze({
-	{ title="Dona Lúcia · Alimentos", x=-132, z=-93, key="food", route="market" },
-	{ title="Seu Bento · Equipamentos", x=-104, z=-98, key="gear", route="market" },
-	{ title="Marina · Cavalos", x=-74, z=-96, key="horses", route="market" },
-})
 local skins: { [string]: Color3 } = { terra=Color3.fromRGB(155,103,75), verde=Color3.fromRGB(224,174,134), azul=Color3.fromRGB(91,59,45) }
 table.freeze(skins)
 local function new(root: Folder, available: (number) -> boolean, navigate: (Player,string,string?) -> (),
@@ -45,6 +42,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	local plots: { [number]: Folder } = {}
 	local homes: { [number]: number } = {}
 	local occupied: { [number]: number } = {}
+	local horseSlots=Budget.configure(nil,root:GetAttribute("ValeHorseSlots"),nil).horses
 	local wildModels: { [string]: Model } = {}
 	local last = 0
 	local course: { [number]: { horse: string, id: string, activity: string, last: Vector3?, meters: number, ticks: number } } = {}
@@ -118,7 +116,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		end
 		appearance(player)
 		if not homes[owner] then
-			local home = Rules.slot(occupied,12)
+			local home = Rules.slot(occupied,horseSlots)
 			if home then
 				local x,z = Rules.home(home)
 				occupied[home],homes[owner] = owner,home
@@ -126,7 +124,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			end
 		end
 	end
-	for _, npc in ipairs(vendors) do
+	for _, npc in ipairs(Layout.vendors) do
 		local body = Map.box(root,npc.title,npc.x,20,npc.z,1.6,2.4,0.9,Color3.fromRGB(83,112,89),Enum.Material.SmoothPlastic,true)
 		Map.box(root,"Chapéu",npc.x,21.9,npc.z,1.45,.32,1.25,Color3.fromRGB(105,71,40),Enum.Material.Wood,true)
 		Map.box(root,"Cabeça",npc.x,21.35,npc.z,1.05,1.0,.88,Color3.fromRGB(191,133,95),Enum.Material.SmoothPlastic,true)
@@ -139,15 +137,27 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			if owner and available(owner) and near(owner,npc.x,npc.z,11) then navigate(player,npc.route,npc.key) end
 		end)
 	end
+	local depot=Layout.site.deposito
+	local depotEntrance=Vector3.new(depot.x,20,depot.z-depot.d/2-1.5)
+	local post=Map.part(root,"Acesso ao depósito",Vector3.new(1,2,1),CFrame.new(depotEntrance),
+		Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
+	local depotPrompt=Instance.new("ProximityPrompt")
+	depotPrompt.ActionText,depotPrompt.ObjectText,depotPrompt.MaxActivationDistance="Abrir estoque","Depósito de alimentos",9
+	depotPrompt.Parent=post
+	depotPrompt.Triggered:Connect(function(player)
+		local owner=ownerOf(player)
+		if owner and available(owner) and near(owner,depotEntrance.X,depotEntrance.Z,10) then navigate(player,"property",nil) end
+	end)
 	local function merchant(owner: number, item: string): boolean
-		local rule = Items.get(item)
+		local rule=Items.get(item)
 		if not rule then return false end
-		return if rule.category=="food" then near(owner,-132,-93,14) else near(owner,-104,-98,14)
+		local vendor=Layout.vendors[if rule.category=="food" then 1 else 2]
+		return near(owner,vendor.x,vendor.z,14)
 	end
 	local function atProperty(owner: number): boolean
 		local slot = owners[owner]
 		local lot = if slot then Vale.lots[slot] else nil
-		return near(owner,-112,52,31) or (lot~=nil and near(owner,lot.x,lot.z,27))
+		return near(owner,-112,52,31) or near(owner,depotEntrance.X,depotEntrance.Z,12) or (lot~=nil and near(owner,lot.x,lot.z,27))
 	end
 	local mountedActivities: { [string]: boolean } = {resistencia=true,velocidade=true,marcha_picada=true}
 	table.freeze(mountedActivities)
@@ -177,7 +187,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			return true,nil
 		end
 		if input.kind=="purchase_prospect" then
-			if target~="potro_vale" or not near(owner,-74,-96,14) or profiles.snapshot(owner).prospect
+			if target~="potro_vale" or not near(owner,Layout.vendors[3].x,Layout.vendors[3].z,14) or profiles.snapshot(owner).prospect
 				or not Registry.canAcquire(owner) then return false,"blocked" end
 			if Economy.balance(owner)<380 then return false,"insufficient_funds" end
 			Economy.debit(owner,"potro_"..input.requestId,"improvement",380)

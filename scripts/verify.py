@@ -108,7 +108,10 @@ def main():
     run("benchmark", [luau, ROOT / "scripts/benchmark-world.luau"])
     sources = sorted((ROOT / "src").rglob("*.luau"))
     helpers = sorted([*(ROOT / "tests").rglob("*.luau"), *(ROOT / "scripts").rglob("*.luau")])
-    engine_adapter_names = {"DataStoreAdapter", "PlayerLifecycle", "ServiceContainer", "PlayerActions"}
+    engine_adapter_names = {
+        "DataStoreAdapter", "PlayerLifecycle", "ServiceContainer", "PlayerActions",
+        "RuralPieces", "RuralBuildings", "FloraRenderer",
+    }
     pure = [
         file for file in sources
         if file.relative_to(ROOT).parts[1] in {"shared", "server"}

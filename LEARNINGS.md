@@ -1,5 +1,11 @@
 # Aprendizados verificados
 
+## Fase 17 · Aprendizados verificados
+
+- Inspecionar a rede no plano e testar coordenadas de cruzamento encontrou caminhos que terminavam em cercas ou passavam sobre a base de uma construção. A suíte agora valida toda a cadeia, incluindo as passagens da pista e da pastagem.
+- Um mapa analítico e um voxel não têm a mesma representação. O teste de água rasa verifica que as frações de solo e líquido cabem no mesmo voxel. A validação física do adaptador aguarda Studio.
+- Selecionar candidatos pelo ranking da seed remove o viés direcional criado pelo limite de vegetação aplicado durante a varredura da grade. O limite de sombras desconta tronco e copa separadamente. [Evidências](docs/fase17-vale.md)
+
 ## Fase 16 · Aprendizados verificados
 
 - Amostrar toda a base dos lotes e da pista detectou sobreposição do lago que passava no ponto central. As regressões agora percorrem as bases e a largura da ponte.

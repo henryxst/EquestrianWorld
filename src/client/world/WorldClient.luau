@@ -9,6 +9,7 @@ local Tween = game:GetService("TweenService")
 local Http = game:GetService("HttpService")
 local Shared = game:GetService("ReplicatedStorage").EquestrianShared
 local Plan = require(Shared.world.BuildingPlan)
+local Looks = require(Shared.world.ValeEnvironment)
 local Environment = require(script.Parent.Environment)
 local Model = require(Shared.interface.InterfaceModel)
 local Controller = require(Shared.interface.InterfaceController)
@@ -176,10 +177,12 @@ local function start(root: Instance, remote: RemoteEvent, adapter: Controller.Ad
 	end
 	table.insert(controls,PlayersLocal:GetAttributeChangedSignal("ValeCharacter"):Connect(avatarReady))
 	avatarReady()
-	button("Alternar efeitos leves",function()
-		local value=not (PlayersLocal:GetAttribute("ValeReduceEffects")==true)
-		PlayersLocal:SetAttribute("ValeReduceEffects",value)
-		message(if value then "Efeitos leves ativos" else "Efeitos padrão")
+	local qualityButton: TextButton?=nil
+	qualityButton=button("Qualidade visual · Automática",function()
+		local mode=Looks.nextQuality(PlayersLocal:GetAttribute("ValeVisualQuality"))
+		PlayersLocal:SetAttribute("ValeVisualQuality",mode)
+		local current=qualityButton
+		if current then current.Text="Qualidade visual · "..(if mode=="auto" then "Automática" else Looks.resolve(mode,false,0).title) end
 	end)
 	local building=false
 	local index,rotation=1,0
