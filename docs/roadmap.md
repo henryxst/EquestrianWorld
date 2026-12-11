@@ -1,11 +1,25 @@
-# Roadmap
+# Roadmap de desenvolvimento remoto
 
-| Fase | Entrega | Critério de passagem |
-| --- | --- | --- |
-| 0 · Fundação | Documentação, árvore Luau, build Rojo, plano de produção da Aurora | Todos os arquivos em branch, build e verificações disponíveis registrados e PR preparado. |
-| 1 · Aurora e montaria | Aurora em uma cena de teste, marcha picada e percurso curto com montaria e desmontagem | Revisão de anatomia e skinning, ciclo e importação aprovados e teste no Studio com dois clientes, respawn e disputa pela mesma égua. |
-| 2 · Exploração e doma | Trilha compacta e encontro com um cavalo selvagem, aproximação progressiva e cuidado básico | Jogador completa o ciclo de encontro, recuperação após falha e retorno ao haras. |
-| 3 · Haras e criação | Plantel persistente, baias, manejo e protótipo de genealogia e herança de traços | Reconectar preserva estado, operações repetidas preservam consistência e o jogador consegue interpretar parentesco e traços. |
-| 4 · Expansão multiplayer | Cooperação, expansão do mundo e desempenho com múltiplos cavalos | Testes com diferentes dispositivos, latência simulada e perfis de memória, rede e taxa de quadros aprovados para o cenário-alvo. |
+A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHub. Cada incremento deve ter contratos documentados, testes de lógica pura e validação de entradas desde o início. Arte, execução no Roblox Studio e aprovação visual voltam quando houver acesso às ferramentas e aos ativos.
 
-A ordem da Fase 1 depende da escolha da referência da Aurora e do primeiro ensaio de importação. Mantenha a trilha pequena até validar movimento, animação observada e disputa de montaria.
+| Etapa | Entrega e critério de passagem |
+| --- | --- |
+| 1 · Fundação | Estrutura Rojo, arquitetura e abertura para revisão da fundação. |
+| 2 · Contratos | Tipos e catálogo inicial versionados, com parâmetros de jogo explícitos. |
+| 3 · Núcleo de cavalos | Criar, consultar, validar e restaurar um registro básico de cavalos em testes Luau. Esta é a entrega atual junto aos contratos iniciais. |
+| 4 · Inventário e equipamentos | Validar quantidade, limites, compatibilidade e propriedade; conferir equipar e desequipar sem duplicação. |
+| 5 · Saúde e cuidados | Simular tempo, necessidades, descanso e recuperação com relógio controlável. |
+| 6 · Genética e reprodução | Validar linhagem, herança, reprodução e crescimento com entradas e aleatoriedade reproduzíveis. Registrar quais regras são simplificações de jogo. |
+| 7 · Treinamento e progressão | Testar curvas, limites, confiança e prevenção de recompensa repetida. |
+| 8 · Economia | Testar saldo, histórico, preços e idempotência antes de implementar comércio. |
+| 9 · Captura e domesticação | Modelar encontros regionais e transições de medo, confiança e aquisição de propriedade. |
+| 10 · Haras e propriedades | Validar propriedade, baias, capacidade, melhorias e alocação de cavalos. |
+| 11 · Competições | Testar elegibilidade, pontuação e classificação para modalidades equestres brasileiras. |
+| 12 · Interfaces | Implementar estados e fluxos de tela. Reservar aprovação visual para o Studio. |
+| 13 · Persistência e segurança integradas | Exercitar migrações, sessões, falhas e concorrência em memória. Preparar DataStore e contratos de rede para integração no Studio. |
+| 14 · Contratos 3D | Documentar ligação pelo ID do cavalo, escala, attachments, rig, animação, movimento, terreno e colisão. |
+| 15 · Auditoria | Consolidar resultados remotos e preparar a matriz de testes no Studio. |
+
+## Retomada da produção visual
+
+Aplicar o [plano da Aurora](aurora.md) e montar uma cena compacta com piquete e trilha. Validar anatomia, skinning, marcha picada, importação e montagem com dois clientes, incluindo respawn, desconexão e disputa pela mesma égua. Depois da validação da fatia descrita no [GDD](gdd.md), avançar para exploração e doma com ativos, haras persistente e multiplayer expandido.

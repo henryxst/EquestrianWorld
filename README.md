@@ -2,7 +2,7 @@
 
 Jogo equestre original para Roblox Studio, desenvolvido em Luau. A proposta combina exploração de campo, doma gradual, montaria e cuidado de cavalos com criação, genética, administração de haras e multiplayer. LCS: Equestre e Wild Horse Islands são referências de gênero. O mundo, os cavalos, os sistemas, a interface e os recursos visuais terão desenvolvimento próprio.
 
-A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
+A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de servidor e cliente. O desenvolvimento remoto acrescenta um registro de cavalos em memória e o catálogo inicial de raças. Aurora é a primeira égua planejada para validar anatomia, deformação, marcha picada e importação.
 
 ## Estrutura
 
@@ -12,8 +12,20 @@ A Fase 0 entrega documentação e uma estrutura Rojo com pontos de entrada de se
 | `src/client` | `StarterPlayer.StarterPlayerScripts.EquestrianClient` |
 | `src/shared` | `ReplicatedStorage.EquestrianShared` |
 | `docs` | Especificação e continuidade da produção |
+| `tests` | Suíte Luau executada fora do place |
 
-## Executar localmente
+## Testar lógica pura
+
+Use o Luau CLI 0.749 a partir da raiz do repositório.
+
+```sh
+luau tests/HorseRegistry.test.luau
+luau-analyze src/shared/catalog/BreedCatalog.luau src/server/horses/HorseRegistry.luau tests/HorseRegistry.test.luau
+```
+
+Consulte [HANDOFF.md](HANDOFF.md) para versões, medição de cobertura e limites da validação remota.
+
+## Montar e abrir o place
 
 Use Rojo 7.7.1, a versão validada nesta fase. O build pode rodar em terminal. Para executar os scripts com APIs Roblox, abra o arquivo gerado no Roblox Studio.
 

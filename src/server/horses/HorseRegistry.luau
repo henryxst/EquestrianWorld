@@ -1,0 +1,246 @@
+--!strict
+
+export type Attributes = {
+	read speed: number,
+	read endurance: number,
+	read agility: number,
+}
+
+export type HorseProfile = {
+	read name: string,
+	read breedId: string,
+	read sex: "mare" | "stallion",
+	read bornAt: number,
+	read coatId: string,
+	read markings: { string },
+	read heightCm: number,
+	read weightKg: number,
+	read temperamentId: string,
+	read attributes: Attributes,
+	read sireId: string?,
+	read damId: string?,
+}
+
+export type HorseState = {
+	read health: number,
+	read energy: number,
+	read experience: number,
+	read trust: number,
+}
+
+export type Horse = {
+	read id: string,
+	read ownerUserId: number,
+	read createdAt: number,
+	read profile: HorseProfile,
+	read state: HorseState,
+}
+
+export type Snapshot = {
+	schemaVersion: number,
+	horses: { Horse },
+}
+
+export type Dependencies = {
+	generateId: () -> string,
+	now: () -> number,
+	hasBreed: (string) -> boolean,
+}
+
+export type Registry = {
+	read create: (ownerUserId: number, profile: HorseProfile) -> Horse,
+	read get: (ownerUserId: number, horseId: string) -> Horse?,
+	read list: (ownerUserId: number) -> { Horse },
+	read snapshot: () -> Snapshot,
+}
+
+type Object = { [string]: unknown }
+
+local SCHEMA_VERSION = 1
+local MAX_SAFE_INTEGER = 9_007_199_254_740_991
+local MAX_MARKINGS = 16
+
+local function object(value: unknown, field: string): Object
+	assert(type(value) == "table" and getmetatable(value) == nil, field .. " deve ser uma tabela simples")
+	return value :: Object
+end
+
+local function array(value: unknown, field: string): { unknown }
+	assert(type(value) == "table" and getmetatable(value) == nil, field .. " deve ser uma lista simples")
+	local count, largestIndex = 0, 0
+	for index in pairs(value :: { [unknown]: unknown }) do
+		assert(type(index) == "number" and index >= 1 and index % 1 == 0, field .. " contém uma chave inválida")
+		count += 1
+		largestIndex = math.max(largestIndex, index)
+	end
+	assert(count == largestIndex, field .. " deve ser uma lista contínua")
+	return value :: { unknown }
+end
+
+local function integer(value: unknown, min: number, max: number, field: string): number
+	assert(
+		type(value) == "number" and value >= min and value <= max and value % 1 == 0,
+		field .. " fora dos limites ou não é inteiro"
+	)
+	return value
+end
+
+local function identifier(value: unknown, field: string): string
+	assert(
+		type(value) == "string" and #value <= 64 and string.match(value, "^[%w][%w_%-]*$") ~= nil,
+		field .. " inválido"
+	)
+	return value
+end
+
+local function optionalIdentifier(value: unknown, field: string): string?
+	if value == nil then
+		return nil
+	end
+	return identifier(value, field)
+end
+
+local function parseProfile(value: unknown, createdAt: number, id: string, hasBreed: (string) -> boolean): HorseProfile
+	local input = object(value, "profile")
+	local name = input.name
+	assert(
+		type(name) == "string"
+			and #name <= 96
+			and utf8.len(name) ~= nil
+			and string.find(name, "%c") == nil
+			and string.find(name, "%S") ~= nil,
+		"name inválido"
+	)
+	local breedId = identifier(input.breedId, "breedId")
+	assert(hasBreed(breedId), "breedId desconhecido")
+	local sex = input.sex
+	assert(sex == "mare" or sex == "stallion", "sex inválido")
+
+	local rawMarkings = array(input.markings, "markings")
+	assert(#rawMarkings <= MAX_MARKINGS, "markings excede o limite")
+	local markings: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for _, rawMarking in ipairs(rawMarkings) do
+		local marking = identifier(rawMarking, "marking")
+		assert(not seen[marking], "marking duplicada")
+		seen[marking] = true
+		table.insert(markings, marking)
+	end
+
+	local sireId = optionalIdentifier(input.sireId, "sireId")
+	local damId = optionalIdentifier(input.damId, "damId")
+	assert(sireId ~= id and damId ~= id, "linhagem contém o próprio cavalo")
+	assert(sireId == nil or sireId ~= damId, "linhagem contém o mesmo progenitor duas vezes")
+
+	local attributes = object(input.attributes, "attributes")
+	return table.freeze({
+		name = name,
+		breedId = breedId,
+		sex = sex,
+		bornAt = integer(input.bornAt, 0, createdAt, "bornAt"),
+		coatId = identifier(input.coatId, "coatId"),
+		markings = table.freeze(markings),
+		heightCm = integer(input.heightCm, 30, 300, "heightCm"),
+		weightKg = integer(input.weightKg, 10, 2000, "weightKg"),
+		temperamentId = identifier(input.temperamentId, "temperamentId"),
+		attributes = table.freeze({
+			speed = integer(attributes.speed, 0, 100, "speed"),
+			endurance = integer(attributes.endurance, 0, 100, "endurance"),
+			agility = integer(attributes.agility, 0, 100, "agility"),
+		}),
+		sireId = sireId,
+		damId = damId,
+	})
+end
+
+local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
+	local input = object(value, "horse")
+	local id = identifier(input.id, "id")
+	local createdAt = integer(input.createdAt, 0, MAX_SAFE_INTEGER, "createdAt")
+	local state = object(input.state, "state")
+	return table.freeze({
+		id = id,
+		ownerUserId = integer(input.ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId"),
+		createdAt = createdAt,
+		profile = parseProfile(input.profile, createdAt, id, hasBreed),
+		state = table.freeze({
+			health = integer(state.health, 0, 100, "health"),
+			energy = integer(state.energy, 0, 100, "energy"),
+			experience = integer(state.experience, 0, MAX_SAFE_INTEGER, "experience"),
+			trust = integer(state.trust, 0, 100, "trust"),
+		}),
+	})
+end
+
+local function sortById(horses: { Horse }): { Horse }
+	table.sort(horses, function(left: Horse, right: Horse)
+		return left.id < right.id
+	end)
+	return horses
+end
+
+local function new(dependencies: Dependencies, initialSnapshot: unknown?): Registry
+	local generateId = dependencies.generateId
+	local now = dependencies.now
+	local hasBreed = dependencies.hasBreed
+	local byId: { [string]: Horse? } = {}
+
+	local function insert(horse: Horse)
+		assert(byId[horse.id] == nil, "id de cavalo duplicado")
+		byId[horse.id] = horse
+	end
+
+	if initialSnapshot ~= nil then
+		local snapshot = object(initialSnapshot, "snapshot")
+		assert(snapshot.schemaVersion == SCHEMA_VERSION, "schemaVersion não suportada")
+		for _, value in ipairs(array(snapshot.horses, "horses")) do
+			insert(parseHorse(value, hasBreed))
+		end
+	end
+
+	local function create(ownerUserId: number, profile: HorseProfile): Horse
+		local horse = parseHorse({
+			id = generateId(),
+			ownerUserId = ownerUserId,
+			createdAt = now(),
+			profile = profile,
+			state = { health = 100, energy = 100, experience = 0, trust = 0 },
+		}, hasBreed)
+		insert(horse)
+		return horse
+	end
+
+	local function get(ownerUserId: number, horseId: string): Horse?
+		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		local horse = byId[identifier(horseId, "horseId")]
+		if horse and horse.ownerUserId == ownerUserId then
+			return horse
+		end
+		return nil
+	end
+
+	local function list(ownerUserId: number): { Horse }
+		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		local horses: { Horse } = {}
+		for _, horse in pairs(byId) do
+			if horse and horse.ownerUserId == ownerUserId then
+				table.insert(horses, horse)
+			end
+		end
+		return sortById(horses)
+	end
+
+	local function snapshot(): Snapshot
+		local horses: { Horse } = {}
+		for _, horse in pairs(byId) do
+			if horse then
+				table.insert(horses, horse)
+			end
+		end
+		return { schemaVersion = SCHEMA_VERSION, horses = sortById(horses) }
+	end
+
+	return table.freeze({ create = create, get = get, list = list, snapshot = snapshot })
+end
+
+return table.freeze({ new = new })
