@@ -2,24 +2,24 @@
 
 ## Estado atual
 
-A Etapa 7 segue em `dev/treinamento-progressao`, sobre `dev/genetica-reproducao`. A revisão incremental usa essa base enquanto os PRs anteriores permanecem abertos. [PR #5](https://github.com/henryxst/EquestrianWorld/pull/5)
+A Etapa 8 segue em `dev/economia-comercio`, sobre `dev/treinamento-progressao`. A revisão usa essa base enquanto o PR de treinamento e suas dependências permanecem abertos. [PR #6](https://github.com/henryxst/EquestrianWorld/pull/6)
 
-A entrega implementa 16 atividades, sessões autorizadas, XP e níveis, habilidades adquiridas, recuperação, notas lógicas de andamento e especializações. O registro oficial mantém o XP e a sequência premiada. Cuidados publicam esforço e confiança. Genética e crescimento fornecem predisposição e maturidade. Inventário fornece bônus temporário de sela. [Contratos, parâmetros e resultados dos seis perfis](docs/treinamento-progressao.md)
+Este incremento entrega a moeda virtual SEL, carteiras, preços do NPC, loja, avaliação econômica, mercado de cavalos e comércio bilateral de um item ou pilha por SEL. Os snapshots usam recibos e revisões para conferir saldos e titularidade. A venda preserva ID, linhagem, genética, estado de cuidados, experiência e histórico de treino. [Contratos, parâmetros e simulação](docs/economia-comercio.md)
 
 ## Registro de testes
 
 | Verificação | Resultado |
 | --- | --- |
-| Luau CLI 0.749 · registro, inventário, cuidados e reprodução | 88 regressões aprovadas e 0 reprovadas. |
-| Luau CLI 0.749 · `luau tests/HorseTraining.test.luau` | 21 aprovados e 0 reprovados. |
-| `luau --coverage` nas cinco suítes | 382/382 linhas instrumentadas em `HorseTraining`, 394/394 em `HorseCare`, 204/206 em `HorseRegistry`. |
-| `luau scripts/simulate-training.luau` | Seis perfis em sete dias de relógio simulado. Duas execuções finais produziram resultado idêntico. |
-| `luau-analyze` e `luau-compile` | Análise dos módulos puros, testes e simulação aprovada. Compilação dos arquivos Luau aprovada. |
-| Rojo 7.7.1 · build e sourcemap | Dois módulos novos verificados no servidor. Testes e simulação ficaram fora do place. |
+| Luau CLI 0.749 · registro, inventário, cuidados, reprodução e treino | 109 regressões aprovadas e 0 reprovadas. |
+| Luau CLI 0.749 · `luau tests/Economy.test.luau` | 25 testes aprovados e 0 reprovados. |
+| `luau --coverage` com as seis suítes | Economia 463/468, regras 33/33 e adaptação de mercado equino 15/15 linhas instrumentadas executadas. |
+| `luau scripts/simulate-economy.luau` | Seis cenários. Duas execuções finais produziram a mesma tabela. |
+| `luau-analyze` e `luau-compile` | Análise dos módulos puros, testes e simulações e compilação Luau aprovadas. |
+| Rojo 7.7.1 · build e sourcemap | Quatro módulos econômicos verificados no servidor. Testes e simulação fora do place. |
 | Links internos e diff Git | Verificados. |
 
-A análise estática exigiu tipos explícitos para estados de sessão, a assinatura de chamada no simulador e a chave opcional de revisão numa fixture antiga. Os testes iniciais também revelaram um nascimento de idoso anterior ao início Unix e comparações de marcha com hidratação diferente. A fixture e o cenário foram corrigidos. A simulação revisada ajustou a alimentação entre sessões e a curva de ganho para distinguir alto potencial de potencial mediano. Os testes exercitaram restauração de sessões, snapshots desatualizados, controles de repetição e falhas de confirmação sem alterações parciais.
+A análise estática apontou a origem de genótipo restaurado, o retorno opcional da tabela de preços e os retornos de callbacks protegidos. Os tipos foram corrigidos. A regressão de transferência ajustou a verificação ao erro de autorização real do serviço. Os testes injetaram falhas de entrega e transferência, uma compra concorrente durante confirmação e snapshots adiantados de estoque e cavalos. Os balanços preparados só foram publicados nas operações completadas. A simulação de revenda repetida retirou 460 SEL no total e confirmou que reenvios devolvem o recibo original.
 
 ## Pendências e sequência
 
-O adaptador, a apresentação das notas, a montaria e a avaliação biomecânica dependem de testes no Roblox Studio. A coordenação durável entre os snapshots de registro, cuidados e treinamento e a integração em DataStore seguem pendentes. Depois da revisão, a próxima etapa é Economia. [Roadmap](docs/roadmap.md)
+Os contratos cobrem atomicidade em memória. DataStore, coordenação entre servidores, interfaces e remotes aguardam as etapas de integração. Escrow durável e troca de lotes mistos ficam para um incremento posterior. Após revisão, a próxima etapa é Captura e Domesticação. [Roadmap](docs/roadmap.md)

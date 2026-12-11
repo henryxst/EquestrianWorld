@@ -40,6 +40,8 @@ export type Horse = {
 	read ownerUserId: number,
 	read createdAt: number,
 	read birthId: string?,
+	read pastOwners: { number }?,
+	read lastTrade: string?,
 	read profile: HorseProfile,
 	read state: HorseState,
 }
@@ -61,6 +63,10 @@ export type Registry = {
 	read getBirth: (number, string) -> Horse?,
 	read get: (ownerUserId: number, horseId: string) -> Horse?,
 	read list: (ownerUserId: number) -> { Horse },
+	read find: (string) -> Horse?,
+	read historical: (number, string) -> Horse?,
+	read historicalBirth: (number, string) -> Horse?,
+	read prepareTransfer: (number, number, string, string) -> (() -> ()),
 	read snapshot: () -> Snapshot,
 	read commitCareVitals: (number, string, CareVitals, CareVitals, (() -> ())?) -> (),
 	read commitTraining: (number, string, CareVitals, CareVitals, number, number, number) -> (),
@@ -180,11 +186,29 @@ local function parseHorse(value: unknown, hasBreed: (string) -> boolean): Horse
 	local id = identifier(input.id, "id")
 	local createdAt = integer(input.createdAt, 0, MAX_SAFE_INTEGER, "createdAt")
 	local state = object(input.state, "state")
+	local owner = integer(input.ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+	local pastOwners: { number }? = nil
+	if input.pastOwners ~= nil then
+		local history: { number } = {}
+		local seen: { [number]: boolean } = {}
+		for _, value in ipairs(array(input.pastOwners, "pastOwners")) do
+			local previous = integer(value, 1, MAX_SAFE_INTEGER, "pastOwner")
+			assert(not seen[previous], "proprietário anterior duplicado")
+			seen[previous] = true
+			table.insert(history, previous)
+		end
+		assert(#history > 0, "histórico de transferência vazio")
+		pastOwners = table.freeze(history)
+	end
+	local lastTrade = optionalIdentifier(input.lastTrade, "lastTrade")
+	assert((pastOwners ~= nil) == (lastTrade ~= nil), "proveniência de transferência inconsistente")
 	return table.freeze({
 		id = id,
-		ownerUserId = integer(input.ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId"),
+		ownerUserId = owner,
 		createdAt = createdAt,
 		birthId = optionalIdentifier(input.birthId, "birthId"),
+		pastOwners = pastOwners,
+		lastTrade = lastTrade,
 		profile = parseProfile(input.profile, createdAt, id, hasBreed),
 		state = makeState(state, integer(state.experience, 0, MAX_SAFE_INTEGER, "experience"),
 			if state.trainingReward == nil then nil else integer(state.trainingReward, 1, MAX_SAFE_INTEGER, "trainingReward")),
@@ -296,6 +320,8 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 			ownerUserId = horse.ownerUserId,
 			createdAt = horse.createdAt,
 			birthId = horse.birthId,
+			pastOwners = horse.pastOwners,
+			lastTrade = horse.lastTrade,
 			profile = horse.profile,
 			state = nextState,
 		})
@@ -330,6 +356,43 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		byId[horseId] = replaceState(horse, makeState(object(vitals, "vitals"), horse.state.experience + gain, sequence))
 	end
 
+	local function find(horseId: string): Horse?
+		return byId[identifier(horseId, "horseId")]
+	end
+
+	local function historical(ownerUserId: number, horseId: string): Horse?
+		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
+		local horse = find(horseId)
+		if horse and (horse.ownerUserId == ownerUserId or (horse.pastOwners and table.find(horse.pastOwners, ownerUserId))) then
+			return horse
+		end
+		return nil
+	end
+
+	local function historicalBirth(ownerUserId: number, birthId: string): Horse?
+		local horseId = byBirthId[identifier(birthId, "birthId")]
+		return if horseId then historical(ownerUserId, horseId) else nil
+	end
+
+	local function prepareTransfer(from: number, to: number, id: string, tradeId: string): () -> ()
+		integer(to, 1, MAX_SAFE_INTEGER, "comprador")
+		assert(from ~= to, "mesmo proprietário")
+		identifier(tradeId, "tradeId")
+		local horse = assert(get(from, id), "cavalo fora do plantel")
+		local history = table.clone(horse.pastOwners or {})
+		if not table.find(history, from) then
+			table.insert(history, from)
+		end
+		local replacement: Horse = table.freeze({
+			id = id, ownerUserId = to, createdAt = horse.createdAt, birthId = horse.birthId,
+			profile = horse.profile, state = horse.state, pastOwners = table.freeze(history), lastTrade = tradeId,
+		})
+		return function()
+			assert(byId[id] == horse, "registro de cavalo mudou")
+			byId[id] = replacement
+		end
+	end
+
 	local function list(ownerUserId: number): { Horse }
 		integer(ownerUserId, 1, MAX_SAFE_INTEGER, "ownerUserId")
 		local horses: { Horse } = {}
@@ -353,7 +416,8 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 
 	return table.freeze({
 		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
-		list = list, snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
+		list = list, find = find, historical = historical, historicalBirth = historicalBirth, prepareTransfer = prepareTransfer,
+		snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
 	})
 end
 
