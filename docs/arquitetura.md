@@ -1,6 +1,6 @@
 # Arquitetura Roblox
 
-O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Os dois pontos de entrada usam o módulo público `ProjectInfo` e emitem uma linha de diagnóstico no Studio.
+O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Os pontos de entrada usam `ProjectInfo` para diagnóstico. O bootstrap cliente também abre o Caderno do haras com o adaptador de demonstração.
 
 | Camada | Responsabilidade |
 | --- | --- |
@@ -27,7 +27,7 @@ Os parâmetros iniciais de altura (30 a 300 cm), peso (10 a 2.000 kg), atributos
 
 Criação e restauração copiam e congelam os registros e suas tabelas internas. O snapshot carrega valores em tabelas simples, sem metatables ou instâncias Roblox. A lista de registros do snapshot é independente e ordenada por ID. Mudanças incompatíveis precisam de migração explícita, inclusive se um ID de raça gravado deixar de ser reconhecido.
 
-Os pontos de entrada continuam com o diagnóstico de inicialização da fundação. Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o mesmo registro no servidor. Em uma integração futura, a identidade do solicitante virá do `Player` conhecido pelo servidor. A camada de rede deve enviar apenas a projeção autorizada para aquele jogador. Recursos visuais serão associados pelo ID estável do cavalo.
+Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o mesmo registro no servidor. Em uma integração futura, a identidade do solicitante virá do `Player` conhecido pelo servidor. A camada de rede deve enviar apenas a projeção autorizada para aquele jogador. Recursos visuais serão associados pelo ID estável do cavalo.
 
 ## Inventário e equipamentos
 
@@ -60,6 +60,10 @@ Os pontos de entrada continuam com o diagnóstico de inicialização da fundaç�
 ## Competições, campeonatos e eventos
 
 `Competitions` mantém agenda, inscrição, estado, julgamento congelado e temporadas em Luau puro. `CompetitionCatalog` contém categorias, critérios e avaliações determinísticas. O adaptador `CompetitionService` lê registro, inventário, genética, reprodução, saúde e treinamento pelo servidor. Economy guarda os recibos de SEL e HorseCare guarda o recibo de esforço por prova e cavalo. `CompetitionProjections` publica reputação e valorização como consultas para os serviços de haras e mercado. [Contratos, regulamentos consultados e simulação](competicoes-eventos.md)
+
+## Interfaces, HUD e comunicação
+
+`InterfaceModel` valida consultas e monta projeções paginadas. `InterfaceController` trata navegação, seleção, confirmações, concorrência de respostas e descarte. `InterfaceApp` usa componentes Roblox e `Theme`; o bootstrap monta apenas a demonstração estática. `InterfaceService` oferece leituras server-side vinculadas a um `Player` para a futura camada de rede. Projeções de exploração e competições têm dependências opcionais de sessão. [Design, telas e contratos](interfaces-experiencia.md)
 
 ## Contratos propostos para a primeira fatia
 

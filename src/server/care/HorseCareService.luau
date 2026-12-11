@@ -7,7 +7,7 @@ local HorseCare = require(script.Parent.HorseCare)
 local random = Random.new()
 
 return HorseCare.new({
-	now = os.time,
+	now = function(): number return os.time() end,
 	random = function(): number
 		return random:NextNumber()
 	end,

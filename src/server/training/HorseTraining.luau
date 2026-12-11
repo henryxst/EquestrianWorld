@@ -546,6 +546,15 @@ local function new(deps: Dependencies, options: Config?)
 	end
 
 	return table.freeze({ start = start, cancel = cancel, finish = finish, projection = projection,
+		activities = function()
+			local activities: { { id: string, seconds: number, mounted: boolean, march: boolean } } = {}
+			for id, rule in pairs(RULES) do
+				if rule then table.insert(activities, { id = id, seconds = rule.duration,
+					mounted = rule.mounted, march = rule.march == true }) end
+			end
+			table.sort(activities, function(a: { id: string }, b: { id: string }) return a.id < b.id end)
+			return activities
+		end,
 		snapshot = snapshot, restore = restore, isActive = isActive })
 end
 

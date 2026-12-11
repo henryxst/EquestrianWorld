@@ -36,7 +36,7 @@ local function new(world: World, config: WildEncounters.Config)
 	})
 
 	return WildEncounters.new({
-		now = os.time,
+		now = function(): number return os.time() end,
 		region = Regions.get,
 		genetics = Genetics,
 		allowsCoat = BreedCatalog.allowsBreedingCoat,

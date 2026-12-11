@@ -13,7 +13,7 @@ return HorseRegistry.new({
 	generateId = function(): string
 		return HttpService:GenerateGUID(false)
 	end,
-	now = os.time,
+	now = function(): number return os.time() end,
 	hasBreed = function(breedId: string): boolean
 		return BreedCatalog.get(breedId) ~= nil
 	end,

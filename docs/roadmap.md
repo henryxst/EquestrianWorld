@@ -14,8 +14,8 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 | 8 · Economia | Carteiras, loja, mercado equino, oferta bilateral e reconciliação validados remotamente. Validado remotamente no incremento anterior. |
 | 9 · Captura e domesticação | Encontros regionais, reservas, domesticação e reconciliação de aquisições validados em Luau na entrega anterior. |
 | 10 · Haras e propriedades | Propriedade inicial, construção, alocação, estoque, administração e capacidade integrada validados em Luau na entrega anterior. |
-| 11 · Competições | Cinco modalidades piloto, elegibilidade, julgamento, prêmios, histórico e campeonatos validados em Luau. Incremento atual em revisão. |
-| 12 · Interfaces | Implementar estados e fluxos de tela. Reservar aprovação visual para o Studio. |
+| 11 · Competições | Cinco modalidades piloto, elegibilidade, julgamento, prêmios, histórico e campeonatos validados em Luau na entrega anterior. |
+| 12 · Interfaces | Menu, HUD e telas nativas com demonstração, projeções e estados verificados em Luau e Rojo. Incremento atual em revisão. Aprovação visual depende do Studio. |
 | 13 · Persistência e segurança integradas | Exercitar migrações, sessões, falhas e concorrência em memória. Preparar DataStore e contratos de rede para integração no Studio. |
 | 14 · Contratos 3D | Documentar ligação pelo ID do cavalo, escala, attachments, rig, animação, movimento, terreno e colisão. |
 | 15 · Auditoria | Consolidar resultados remotos e preparar a matriz de testes no Studio. |
