@@ -11,7 +11,7 @@ type Game = typeof(Fixture.new().save())
 type Saved = { game: Game, sports: unknown, extra: string }
 
 local ADMIN = 99
-local function new(previous: Saved?)
+local function new(previous: Saved?, deferProperties: boolean?)
 	local world = Fixture.new(nil, if previous then previous.game else nil)
 	local f = world.f
 	local second = "brisa"
@@ -19,7 +19,9 @@ local function new(previous: Saved?)
 	if not previous then
 		f.care.create(f.other, extra)
 		f.breeding.enroll(f.other, extra)
-		for _, owner in ipairs({ f.seller, f.buyer, f.other }) do world.grant(owner) end
+		if not deferProperties then
+			for _, owner in ipairs({ f.seller, f.buyer, f.other }) do world.grant(owner) end
+		end
 		for owner, horse in pairs({ [f.seller] = f.mare, [f.buyer] = second, [f.other] = extra }) do
 			local item = f.inventory.add(owner, "sela_trilha", 1)[1]
 			f.inventory.equipHorse(owner, horse, item)

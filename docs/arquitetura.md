@@ -1,6 +1,6 @@
 # Arquitetura Roblox
 
-O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Os pontos de entrada usam `ProjectInfo` para diagnóstico. O bootstrap cliente também abre o Caderno do haras com o adaptador de demonstração.
+O Rojo mapeia três diretórios para os serviços declarados em [default.project.json](../default.project.json). Os sufixos `.server.luau` e `.client.luau` geram os pontos de entrada. Arquivos `.luau` sem esses sufixos viram ModuleScripts. Os pontos de entrada usam `ProjectInfo` para diagnóstico. O bootstrap cliente abre o Caderno do haras e aguarda as projeções autorizadas do servidor.
 
 | Camada | Responsabilidade |
 | --- | --- |
@@ -63,7 +63,11 @@ Serviços de gameplay podem carregar `HorseRegistryService` para compartilhar o 
 
 ## Interfaces, HUD e comunicação
 
-`InterfaceModel` valida consultas e monta projeções paginadas. `InterfaceController` trata navegação, seleção, confirmações, concorrência de respostas e descarte. `InterfaceApp` usa componentes Roblox e `Theme`; o bootstrap monta apenas a demonstração estática. `InterfaceService` oferece leituras server-side vinculadas a um `Player` para a futura camada de rede. Projeções de exploração e competições têm dependências opcionais de sessão. [Design, telas e contratos](interfaces-experiencia.md)
+`InterfaceModel` valida consultas e monta projeções paginadas. `InterfaceController` trata navegação, seleção, confirmações, concorrência de respostas e descarte. `InterfaceApp` usa componentes Roblox e `Theme`; o bootstrap usa o adaptador de comunicação do servidor. `InterfaceService` oferece leituras vinculadas ao `Player` autenticado. Projeções de exploração e competições têm dependências opcionais de sessão. [Design, telas e contratos](interfaces-experiencia.md)
+
+## Persistência e integração
+
+`ServiceContainer` reúne os serviços existentes. `WorldSnapshots` salva e restaura um agregado do mundo, e `WorldSession` usa revisões, lease com vencimento e fencing. O modo padrão usa memória; DataStore real está restrito ao ambiente de teste no Studio. O gateway valida remotes e autoriza apenas operações pessoais cobertas pelo piloto. [Arquitetura de gravação, ameaças e recuperação](persistencia-seguranca.md)
 
 ## Contratos propostos para a primeira fatia
 

@@ -1,5 +1,7 @@
 # Interfaces, HUD e experiência do jogador
 
+> Este documento registra a Etapa 12. O bootstrap atual conecta as projeções e o perfil em memória. [Integração da Etapa 13](persistencia-seguranca.md)
+
 O **Caderno do haras** é a interface nativa do Equestrian World. O bootstrap do cliente inicia no menu principal com o aviso **Demonstração · dados de exemplo**. Jogar abre o HUD. O botão do HUD abre o caderno, e Continuar retoma a última área visitada durante a sessão. Configurações oferece retorno ao menu inicial.
 
 ## Fatia implementada

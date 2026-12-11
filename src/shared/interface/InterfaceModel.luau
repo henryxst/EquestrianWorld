@@ -8,7 +8,7 @@ export type Status = "loading" | "ready" | "empty" | "error" | "stale" | "unavai
 export type Field = { label: string, value: string, progress: number? }
 export type ActionKind = "feed" | "water" | "groom" | "rest" | "equip" | "unequip" | "use_item" | "store"
 	| "withdraw" | "buy_item" | "sell_item" | "buy_horse" | "list_horse" | "cancel_listing" | "accept_offer" | "cancel_offer"
-	| "breed" | "train" | "cancel_training" | "build" | "upgrade" | "expand" | "allocate"
+	| "breed" | "register_birth" | "train" | "finish_training" | "cancel_training" | "build" | "upgrade" | "expand" | "allocate"
 	| "observe" | "approach" | "cancel_encounter" | "enter_event" | "withdraw_event"
 export type Action = { kind: ActionKind, target: string, reference: string?, version: number?, label: string,
 	confirmation: string?, blocked: string? }
@@ -20,7 +20,7 @@ export type Card = { id: string, title: string, subtitle: string?, fields: { Fie
 	tabs: { { title: string, fields: { Field } } }?, facets: { [string]: string }?, price: number?, link: Route?,
 	linkSubject: string?, activate: boolean? }
 export type Mount = { horse: string, gait: string?, speed: number?, energy: number?, canDismount: boolean }
-export type Hud = { mount: Mount?, player: string, balance: number?, active: string?, name: string?, health: number?, energy: number?,
+export type Hud = { mount: Mount?, storage: ("memory" | "test")?, player: string, balance: number?, active: string?, name: string?, health: number?, energy: number?,
 	trust: number?, activity: string?, interaction: string? }
 export type Dataset = { summary: { Field }?, cards: { Card }?, hud: Hud?, unavailable: string?, empty: string? }
 export type View = { schema: number, revision: number, route: Route, mode: Mode, status: Status,
@@ -42,7 +42,7 @@ table.freeze(HORSE_ROUTES)
 local MADE_ACTIONS: { [ActionKind]: boolean } = {
 	feed = true, water = true, groom = true, rest = true, equip = true, unequip = true, use_item = true, store = true,
 	withdraw = true, buy_item = true, sell_item = true, buy_horse = true, list_horse = true, cancel_listing = true,
-	accept_offer = true, cancel_offer = true, breed = true, train = true, cancel_training = true, build = true, upgrade = true,
+	accept_offer = true, cancel_offer = true, breed = true, register_birth = true, train = true, finish_training = true, cancel_training = true, build = true, upgrade = true,
 	expand = true, allocate = true, observe = true, approach = true, cancel_encounter = true, enter_event = true, withdraw_event = true,
 }
 table.freeze(MADE_ACTIONS)
@@ -193,8 +193,10 @@ end
 local function hud(value: unknown): Hud?
 	if value == nil then return nil end
 	local raw = plain(value)
+	local storage = raw.storage
+	assert(storage == nil or storage == "memory" or storage == "test", "ambiente de armazenamento inválido")
 	return {
-		mount = mount(raw.mount), player = text(raw.player, 72), balance = if raw.balance ~= nil then number(raw.balance, 0, 1e9, true) else nil,
+		mount = mount(raw.mount), storage = storage, player = text(raw.player, 72), balance = if raw.balance ~= nil then number(raw.balance, 0, 1e9, true) else nil,
 		active = if raw.active ~= nil then id(raw.active) else nil, name = if raw.name ~= nil then text(raw.name, 100) else nil,
 		health = if raw.health ~= nil then number(raw.health, 0, 100) else nil,
 		energy = if raw.energy ~= nil then number(raw.energy, 0, 100) else nil,

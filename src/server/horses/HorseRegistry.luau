@@ -74,6 +74,7 @@ export type Dependencies = {
 }
 
 export type Registry = {
+	read restore: (unknown) -> (),
 	read create: (ownerUserId: number, profile: HorseProfile) -> Horse,
 	read canAcquire: (number, string?, string?) -> boolean,
 	read reserveCapacity: (number, string, string) -> (),
@@ -524,12 +525,18 @@ local function new(dependencies: Dependencies, initialSnapshot: unknown?): Regis
 		return { schemaVersion = SCHEMA_VERSION, horses = sortById(horses) }
 	end
 
+	local function restore(value: unknown)
+		assert(next(byId) == nil and value ~= nil, "registro de cavalos já inicializado ou ausente")
+		local staged = new(dependencies, value).snapshot()
+		for _, horse in ipairs(staged.horses) do insert(horse) end
+	end
+
 	return table.freeze({
 		create = create, createFoal = createFoal, getBirth = getBirth, get = get,
 		createCaptured = createCaptured, getCapture = getCapture, canAcquire = canAcquire,
 		reserveCapacity = reserveCapacity, retainCapacity = retainCapacity, releaseCapacity = releaseCapacity,
 		list = list, find = find, historical = historical, historicalBirth = historicalBirth, prepareTransfer = prepareTransfer,
-		snapshot = snapshot, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
+		snapshot = snapshot, restore = restore, commitCareVitals = commitCareVitals, commitTraining = commitTraining,
 	})
 end
 

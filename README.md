@@ -29,6 +29,8 @@ luau tests/WildEncounters.test.luau
 luau tests/PropertyManagement.test.luau
 luau tests/Competitions.test.luau
 luau tests/InterfaceExperience.test.luau
+luau tests/WorldPersistence.test.luau
+luau tests/PersistenceIntegration.test.luau
 luau scripts/simulate-training.luau
 luau scripts/simulate-economy.luau
 luau scripts/simulate-capture.luau
@@ -47,7 +49,7 @@ mkdir -p build
 rojo build default.project.json -o build/EquestrianWorld.rbxlx
 ```
 
-No Studio, pressione **Play** para acessar o Caderno do Haras em modo demonstração. Procure por `[Equestrian World] Servidor iniciado.` e `[Equestrian World] Cliente iniciado.` no **Output**. Para edição sincronizada, rode `rojo serve default.project.json` e conecte o plugin Rojo em um place local de teste.
+No Studio, pressione **Play** para acessar o Caderno do Haras com sessão de jogo em memória. Procure por `[Equestrian World] Servidor iniciado.` e `[Equestrian World] Cliente iniciado.` no **Output**. Para edição sincronizada, rode `rojo serve default.project.json` e conecte o plugin Rojo em um place local de teste.
 
 ## Documentação
 
@@ -62,6 +64,7 @@ No Studio, pressione **Play** para acessar o Caderno do Haras em modo demonstra�
 - [Haras, fazendas e propriedades](docs/haras-propriedades.md)
 - [Competições, campeonatos e eventos](docs/competicoes-eventos.md)
 - [Interfaces, HUD e experiência](docs/interfaces-experiencia.md)
+- [Persistência, integração e segurança](docs/persistencia-seguranca.md)
 - [Direção artística](docs/direcao-artistica.md)
 - [Roadmap](docs/roadmap.md)
 - [Plano de produção da Aurora](docs/aurora.md)

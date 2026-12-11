@@ -2,25 +2,24 @@
 
 ## Estado atual
 
-A Etapa 12 segue em `dev/interfaces-experiencia`, com base no commit `de3028a` de `dev/competicoes-eventos`. A revisão incremental depende da Etapa 11. [PR #10](https://github.com/henryxst/EquestrianWorld/pull/10)
+A Etapa 13 segue em `dev/persistencia-seguranca`, com base no commit `79ca504` de `dev/interfaces-experiencia`. A revisão é incremental. [PR #11](https://github.com/henryxst/EquestrianWorld/pull/11)
 
-O bootstrap cliente abre o Caderno do haras com dados demonstrativos. Menu, HUD, plantel, ficha, cuidados, inventário e mercado são navegáveis, assim como os painéis complementares de equipamentos, comércio, genética, reprodução, treino, haras, exploração e competições. O serviço de projeção do servidor está disponível para integração futura e permanece fora do fluxo demonstrativo. [Telas, design, referências e contratos](docs/interfaces-experiencia.md)
+O bootstrap central liga os serviços ao agregado versionado do mundo e conecta as interfaces prioritárias a projeções reais. A configuração padrão usa memória. O adaptador Roblox DataStore exige Studio e uma configuração isolada de teste. O mundo piloto aceita apenas um gravador com lease e fencing. O gateway bloqueia captura espacial, competição pelo cliente e transações bilaterais, embora os serviços puros permaneçam disponíveis para testes. [Modelo de ameaças, remotes e recuperação](docs/persistencia-seguranca.md)
 
 ## Registro de testes
 
 | Verificação | Resultado |
 | --- | --- |
-| Luau CLI 0.749 · nove suítes anteriores | 220 regressões aprovadas e 0 reprovadas. |
-| Luau CLI 0.749 · `luau tests/InterfaceExperience.test.luau` | 33 testes novos aprovados. Total de 253. |
-| `luau --coverage` com as dez suítes | 213/213 linhas instrumentadas de InterfaceModel, 204/206 de InterfaceController e 145/146 de DemoData. |
-| Simulações anteriores | Cinco scripts de captura, competições, economia, propriedades e treinamento reexecutados. |
-| `luau-analyze` e `luau-compile` | Análise estática dos módulos puros, testes e simulações aprovada. 61 arquivos Luau compilados. |
-| Luau Language Server 1.70.1 | Análise estática de todo `src` com solver novo, definições Roblox e sourcemap Rojo, sem diagnósticos de código. |
-| Rojo 7.7.1 · build e sourcemap | Quatro módulos em StarterPlayerScripts, três em ReplicatedStorage e um em ServerScriptService, além do LocalScript de bootstrap. Testes, simulações e remotes fora do place. |
+| Luau CLI 0.749 · dez suítes anteriores | 253 regressões aprovadas, zero reprovadas. |
+| `tests/WorldPersistence.test.luau` e `tests/PersistenceIntegration.test.luau` | 29 testes de persistência e segurança mais 2 testes de integração. Total de 284. |
+| `luau --coverage` · doze suítes | WorldSchema 98/98, WorldSession 200/203, WorldSnapshots 41/43, MemoryStorage 26/26, RemoteGateway 61/63, TransportProtocol 27/27 linhas instrumentadas. |
+| Simulações anteriores | Cinco scripts reexecutados com sucesso. |
+| `luau-analyze` e Luau Language Server 1.70.1 | Análise dos módulos puros, testes e simulações aprovada. Todo `src` passou com definições oficiais da API Roblox e sourcemap. |
+| `luau-compile`, Rojo 7.7.1 | 74 arquivos compilados. Build e sourcemap confirmaram 11 ModuleScripts novos nas camadas previstas. Os RemoteEvents são registrados pelo bootstrap em runtime. |
 | Links internos e diff Git | Verificados. |
 
-A análise com as definições Roblox corrigiu a assinatura de ativação de botões e o tipo dos adaptadores de relógio, preservando a chamada a `os.time()`. O contraste do botão sálvia subiu de 3,71:1 para 5,13:1 após escurecer o texto. A escala compensa as dimensões da tela, e o resgate da interface invalida callbacks antigos. Testes cobrem resposta atrasada, revisão regressiva, mutação demonstrativa recusada, autenticação da identidade no contrato de leitura e retomada de intenção sem trocar o identificador.
+A simulação integral preservou cavalo capturado, estoque, XP, genoma da gestação, nascimento, resultado e premiação em três sessões. O segundo cenário recuperou uma falha interna durante compra de cavalo e uma confirmação de escrita perdida, sem duplicar débito ou cavalo. A implementação mantém a mesma revisão pendente quando a confirmação se perde, se recusa a sobrescrever uma sessão nova e bloqueia o mundo após falha inesperada de domínio. O cliente distingue uma ação registrada em sessão de um resultado já salvo. Em memória, a interface sinaliza que a sessão é temporária.
 
 ## Pendências e sequência
 
-A interface foi compilada e typechecked, sem execução em Roblox Studio ou Blender. A validação visual e de entrada em desktop, tablet, celular e controle, remotes autenticados, integração final dos serviços, persistência real e sincronização multiplayer seguem pendentes. A demonstração permanece somente leitura para operações de jogo. Depois da revisão, a próxima etapa é Persistência e segurança integradas. [Roadmap](docs/roadmap.md)
+Nenhum jogo foi publicado e nenhum DataStore real foi acessado. Validação de orçamento, remotes, troca de servidor, dois clientes, UI mobile, latência e encerramento real depende do Roblox Studio e de um place de teste isolado. Comércio bilateral, captura espacial e inscrição/premiação por remotes ficam desabilitados no piloto. O próximo incremento, após revisão, é Contratos 3D. [Roadmap](docs/roadmap.md)
