@@ -1,5 +1,9 @@
 # Continuidade do desenvolvimento remoto
 
+## Fase 19 · Mundo vivo
+
+O incremento deriva do PR #19. Home, Market e Wild têm builds locais. A Reserva é de observação, e salário e estoque seguem o escritor exclusivo. [Entrega e validação](docs/fase19-living-world.md)
+
 ## Fase 18 · Universo e experiência do jogador
 
 O incremento nasce do PR #18. Os sete mapas têm projetos Rojo e os dois pilotos têm artefatos locais. Use Home e Market primeiro separadamente em memória. O handoff durável de teste exige Experience isolada, IDs reais e autorização. O agregado conserva autoridade exclusiva entre mapas. [Entrega e matriz](docs/fase18-multiplace-premium.md) · [Riscos e execução física](docs/fase18-validacao.md)

@@ -1,0 +1,11 @@
+# Funcionários, automação, folha e segurança
+
+A Central de Funcionários permite contratar, demitir, trocar de turno e designar vistoria ou atividade principal. Agenda e Diário expõem os registros do próprio haras. O dono pode contratar até quatro funcionários ativos. Valores de admissão e salário são determinados pelo catálogo, em SEL. Veterinário, ferrador e especialista reprodutivo permanecem futuras funções.
+
+Tratador e cavalariço usam feno ou água reais do depósito. O selecionado é o animal elegível com maior necessidade, alocado e em seu lugar lógico. Animais em treino, montaria ou transporte não recebem comando automatizado. Treinador usa descanso autorizado, sem XP automático. Administração e trabalho rural conferem estoque. Jardineiro e segurança fazem vistoria. Limpeza especializada, compras automáticas, procedimentos veterinários, condução física e agendamento por cavalo aguardam extensão e validação.
+
+A folha usa um período real de 24 h, separado dos turnos de oito horas de jogo. Saldo insuficiente suspende a tarefa e gera aviso. Na volta de uma ausência extensa, a recuperação processa no máximo o salário vencido mais recente e só a janela de trabalho corrente. Estoque e necessidades não ganham recursos retroativamente. Trabalhos podem continuar enquanto o Vale estiver ativo sem o proprietário. Quando o escritor é o Centro Comercial, a automação do Vale é retomada quando o Vale recupera a autoridade.
+
+O snapshot opcional v1 conserva contratos, IDs, turno, checkpoint por tarefa e funcionário, folha, histórico limitado a 24 entradas e contadores. O nome é derivado do ID. O agregado existente serializa ações de jogadores e automação com fencing. Não existe remote de salário, resultado ou execução de tarefa. O gateway limita mutações públicas, exige identidade e revisão e chama domínio proprietário. Avisos são direcionados exclusivamente com FireClient. As mudanças não requerem novas chaves DataStore, MemoryStore, publicação ou acesso à produção.
+
+[Domínio](../src/shared/living/Workforce.luau) · [Ações e projeções](../src/server/living/StaffService.luau) · [Lease e fila](../src/server/persistence/WorldSession.luau) · [Limite de autoridade da Fase 18](multi-place-architecture.md)
