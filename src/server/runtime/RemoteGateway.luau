@@ -11,7 +11,7 @@ type Ports<Q> = {
 	read unavailable: ((number) -> string)?,
 	read read: (number, Q) -> (unknown?, string?),
 	read run: (number, string, string, number, () -> (boolean, string?)) -> Result,
-	read pilot: boolean?, read captureQA: boolean?, read universe: boolean?,
+	read pilot: boolean?, read captureQA: boolean?, read universe: boolean?, read localShow: boolean?, read localHorseMarket: boolean?,
 	read apply: (number, Action) -> (boolean, string?),
 	read now: () -> number,
 	read log: (string, string) -> (),
@@ -22,6 +22,8 @@ local DEFAULT = {
 	global = { capacity = 20, perSecond = 6 }, read = { capacity = 12, perSecond = 4 },
 	economic = { capacity = 3, perSecond = 0.5 }, interaction = { capacity = 6, perSecond = 2 },
 }
+local HORSE_MARKET = { list_horse = true, buy_horse = true, cancel_listing = true }
+local SHOW = { enter_event = true, withdraw_event = true }
 local ECONOMIC: { [string]: boolean? } = {
 	buy_item = true, sell_item = true, build = true, upgrade = true, expand = true, store = true, withdraw = true,
 }
@@ -39,8 +41,8 @@ local PILOT = {feed_stock=true,avatar=true,decorate=true,remove_decor=true,purch
 local CAPTURE = {observe=true,approach=true,cancel_encounter=true,capture_step=true,capture_finish=true}
 local UNIVERSE = {staff_hire=true,staff_dismiss=true,staff_shift=true,staff_task=true,travel_request=true,plot_buy=true,plot_expand=true,plot_select=true,plot_access=true,
 	estate_place=true,estate_move=true,estate_remove=true}
-local function supports(action: string, pilot: boolean?, captureQA: boolean?, universe: boolean?): boolean
-	return ECONOMIC[action] == true or INTERACTION[action] == true or (universe==true and UNIVERSE[action]==true)
+local function supports(action: string, pilot: boolean?, captureQA: boolean?, universe: boolean?, localShow: boolean?, localHorseMarket: boolean?): boolean
+	return (localShow == true and SHOW[action] == true) or (localHorseMarket == true and HORSE_MARKET[action] == true) or ECONOMIC[action] == true or INTERACTION[action] == true or (universe==true and UNIVERSE[action]==true)
 		or (pilot == true and PILOT[action] == true) or (captureQA == true and CAPTURE[action] == true)
 end
 
@@ -96,8 +98,8 @@ local function new<Q>(ports: Ports<Q>, config: Rule?)
 			return reply(request.id, true, nil, projected)
 		end
 		local action = assert(request.intent)
-		if not supports(action.kind,ports.pilot,ports.captureQA,ports.universe) then return reply(request.id, false, "unavailable") end
-		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect" or action.kind=="staff_hire" or action.kind=="plot_buy" or action.kind=="plot_expand" or action.kind=="estate_place"
+		if not supports(action.kind,ports.pilot,ports.captureQA,ports.universe,ports.localShow,ports.localHorseMarket) then return reply(request.id, false, "unavailable") end
+		local economic = HORSE_MARKET[action.kind] == true or ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect" or action.kind=="staff_hire" or action.kind=="plot_buy" or action.kind=="plot_expand" or action.kind=="estate_place"
 		if not take(owner, if economic then "economic" else "interaction", if economic then rules.economic else rules.interaction) then
 			return reply(request.id, false, "rate_limited")
 		end

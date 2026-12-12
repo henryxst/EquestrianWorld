@@ -29,6 +29,8 @@ export type Event = {
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
 }
 type Options = {
+	read localHorseMarket: boolean?,
+	read careerRead: ((number) -> Dataset)?,
 	read staffRead: ((number, Model.Route)->Dataset)?,
 	read universeRead: ((number, Model.Query)->Dataset)?,
 	read locationFor: ((string)->string)?,
@@ -225,20 +227,22 @@ local function gear(owner: number, horse: Horse?): Dataset
 	return { cards = cards }
 end
 
-local function market(owner: number, active: Horse?, vendor: string?): Dataset
+local function market(owner: number, active: Horse?, vendor: string?, enabled: boolean?): Dataset
 	local cards: { Card } = {}
 	local wallet = Economy.hasWallet(owner)
-	if active and wallet and not vendor then
+	if active and wallet and (not vendor or (vendor == "horses" and enabled)) then
 		local estimated, price = pcall(Economy.estimateHorse, owner, active.id)
 		if estimated then
 			table.insert(cards, { id = "personal_listing", title = active.profile.name, subtitle = "Seu cavalo ativo",
 				fields = { field("Avaliação sugerida", Model.currency(price)) },
 				facets = { kind = "Plantel", category = breed(active) },
-				actions = { action("list_horse", active.id, "Preparar anúncio", nil, nil, "Consultar as condições de anúncio?") },
+				actions = { action("list_horse", active.id, if enabled then "Anunciar" else "Preparar anúncio",
+					if enabled then tostring(price) else nil, nil,
+					if enabled then "Anunciar por " .. Model.currency(price) .. "?" else "Consultar as condições de anúncio?") },
 			})
 		end
 	end
-	for _, listing in ipairs(if vendor then {} else Economy.listings()) do
+	for _, listing in ipairs(if vendor and (vendor ~= "horses" or not enabled) then {} else Economy.listings()) do
 		local horse = Registry.find(listing.horseId)
 		if horse then
 			local own = listing.seller == owner
@@ -246,7 +250,7 @@ local function market(owner: number, active: Horse?, vendor: string?): Dataset
 				price = listing.price, facets = { kind = "Cavalo", category = breed(horse) },
 				fields = { field("Preço anunciado", Model.currency(listing.price)), field("Valor estimado", Model.currency(listing.estimate)) },
 				actions = { if own then action("cancel_listing", listing.id, "Cancelar anúncio", nil, nil, "Retirar este cavalo do mercado?")
-					else action("buy_horse", listing.id, "Solicitar compra", nil, nil, "Comprar por " .. Model.currency(listing.price) .. "?") } })
+					else action("buy_horse", listing.id, "Solicitar compra", if enabled then tostring(listing.price) else nil, nil, "Comprar por " .. Model.currency(listing.price) .. "?") } })
 		end
 	end
 	for _, rule in ipairs(Items.list()) do
@@ -504,7 +508,9 @@ local function new(options: Options?)
 		local owner, screen = actor.userId, request.route
 		local horse = getHorse(owner, request.subject or request.active)
 		local data: Dataset = {}
-		if screen=="staff" or screen=="agenda" or screen=="activity_log" then
+		if screen == "career" then
+			data = if config.careerRead then config.careerRead(owner) else unavailable("Carreira indisponível.")
+		elseif screen=="staff" or screen=="agenda" or screen=="activity_log" then
 			data=if config.staffRead then config.staffRead(owner,screen) else unavailable("Abra o Vale ou o Centro Comercial para consultar as rotinas.")
 		elseif screen=="worldmap" or screen=="territory" then
 			data=if config.universeRead then config.universeRead(owner,request) else unavailable("Abra o build de um mapa do universo.")
@@ -518,9 +524,13 @@ local function new(options: Options?)
 				local offer: Card = {id="potro_vale",title="Potro do Vale",subtitle="Oferta piloto · Mangalarga Marchador",
 					fields={field("Preço", Model.currency(380)),field("Disponibilidade","Uma aquisição por perfil com vaga no plantel")},
 					actions={action("purchase_prospect","potro_vale","Comprar potro",nil,nil,"Pagar 380 SEL?")}}
-				local vendorData: Dataset = { cards = {offer} }
-				data = vendorData
-			else data = market(owner,horse,if config.pilot and (request.subject=="food" or request.subject=="gear" or request.subject=="care") then request.subject else nil) end
+				local cards: { Card } = {offer}
+				if config.localHorseMarket then
+					local board = market(owner, horse, "horses", true)
+					for _, card in ipairs(board.cards or {}) do table.insert(cards, card) end
+				end
+				data = { cards = cards } :: Dataset
+			else data = market(owner,horse,if config.pilot and (request.subject=="food" or request.subject=="gear" or request.subject=="care") then request.subject else nil,config.localHorseMarket) end
 		elseif screen == "trade" then data = trade(owner, request.subject)
 		elseif screen == "genetics" then data = if horse then genetics(owner, horse) else horseRequired()
 		elseif screen == "breeding" then data = if horse then breeding(owner, horse) else horseRequired()

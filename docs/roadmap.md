@@ -31,3 +31,7 @@ A ordem abaixo vale enquanto o trabalho estiver restrito ao Codex Web e ao GitHu
 ## Retomada da produção visual
 
 Após a revisão, seguir o [plano de produção visual](plano-producao-visual.md) e aplicar o [plano da Aurora](aurora.md) e montar uma cena compacta com piquete e trilha. Validar anatomia, skinning, marcha picada, importação e montagem com dois clientes, incluindo respawn, desconexão e disputa pela mesma égua. Depois da validação da fatia descrita no [GDD](gdd.md), avançar para exploração e doma com ativos, haras persistente e multiplayer expandido.
+
+## Fase 20 · Carreira, centros especializados e mercado
+
+Carreira e finanças com dados do servidor, quatro Places especializados em Play local e modos opcionais de mostra e mercado em memória. Avançar para a revisão de dois clientes e validação de navegação. Manter premiação, captura espacial, leilões, comércio e serviços distribuídos sob os critérios dos [sinalizadores](feature-flags.md). [Relatório e artefatos](fase20-equestrian-career.md)

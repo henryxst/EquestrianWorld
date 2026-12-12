@@ -60,3 +60,16 @@ A revisão e os testes executados não identificaram P0 reproduzível. A admiss�
 2. Desenhar retenção por revisão e janela de deduplicação. Validar contra versões antigas, perda de confirmação, replay, novo token fora da janela e retomada após expulsão de recibos. Provar que a exclusão não libera uma aplicação já efetuada. Manter os recibos do piloto enquanto a política não for aprovada.
 3. Se as medições exigirem fragmentação, separar propriedade por perfil ou haras e índices globais por domínio, preservando a identidade única por cavalo. Definir autoridade e ordem de mutações em venda, captura e parto. Usar estados preparatório, confirmado e compensado para transações entre chaves, com recibo idempotente e reconciliador. O Roblox garante atomicidade da atualização em uma chave. A consistência entre chaves é responsabilidade da aplicação.
 4. Preparar migração versionada com cópia do mundo de teste, leitura de versões anteriores, backfill, verificação de invariantes e reversão por revisão conhecida. Só ativar em produção após testar falhas entre passos e obter aprovação. [Persistência atual](persistencia-seguranca.md)
+
+## Fase 20
+
+| Gravidade | Risco | Tratamento atual |
+| --- | --- | --- |
+| Alta | Perda de autoridade ou divergência de carteiras numa venda entre Places | Mercado experimental restrito à memória local. Aumentar cobertura de perda de lease e executar teste distribuído antes de ampliar |
+| Alta | Dinheiro liberado ou debitado duas vezes durante leilão | Rodadas isoladas da economia. Exigir custódia e recuperação idempotente antes de conectar remotes |
+| Alta | Resultados públicos ou SEL concedidos por avaliação sem telemetria | Mostra lógica gratuita com dados do servidor. Prêmios e julgamento biomecânico fechados |
+| Média | Avaliação do mercado alterada entre revisão do painel e confirmação | Valor precisa coincidir com a cotação do servidor. Venda volta ao painel quando a cotação muda |
+| Média | Interação, colisão, navegação, visibilidade e escala dos centros sem confirmação na engine | Roteiro Studio local, teste de dois clientes e avaliação em celular |
+| Média | Crescimento do agregado piloto quando aumentam perfis e marcos | No máximo 24 evidências por trilha e jogador. Revisar tamanho e orçamento do DataStore antes de ampliar |
+
+[Procedimentos de teste e classificação](fase20-equestrian-career.md)

@@ -23,16 +23,28 @@ local SharedUniverse=game:GetService("ReplicatedStorage").EquestrianShared.unive
 local TravelState = require(SharedUniverse.TravelState)
 local Places=require(SharedUniverse.WorldCatalog)
 local Staff=require(script.Parent.Parent.living.StaffService)
+local Career = require(script.Parent.Parent.career.Career)
+local Flags = require(script.Parent.Parent.career.FeatureFlags)
+type FeatureFlags = typeof(Flags.resolve(false))
+local showId, organizer = "mostra_vale_local", 9_007_199_254_740_991
+local trackLabels: { [string]: string } = { breeder = "Criador", trainer = "Treinador", competitor = "Competidor",
+	merchant = "Comerciante", manager = "Gestor de haras" }
+local careerMilestones = { register_birth = "breeder", finish_training = "trainer", buy_item = "merchant",
+	plot_buy = "manager", plot_expand = "manager", build = "manager", purchase_prospect = "merchant" }
+
 local Visual = require(script.Parent.Parent.mount.VisualService)
 
-local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Universe?, staff: Staff.Staff?)
+local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Universe?, staff: Staff.Staff?, career: typeof(Career.new()), flags: FeatureFlags)
 	local wild = Capture.new({
 		access = if pilot then pilot.access else function() return false end,
 		presence = if pilot then pilot.presence else function() return nil end,
 	}, Wild.defaults("world_1", 72151))
 	local competitions = Competition.new({
-		organizer = function() return false end,
-		performance = function() error("telemetria de prova indisponível") end,
+		organizer = function(actor) return flags.localShow and actor == organizer end,
+		performance = function(id)
+			assert(flags.localShow and id == showId, "telemetria de prova indisponível")
+			return { precision = 50, pace = 50, transitions = 50, faults = 0, abandoned = false }
+		end,
 	})
 	local snapshots = WorldSnapshots.new({
 		registry = Registry.snapshot, loadRegistry = Registry.restore,
@@ -57,6 +69,7 @@ local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Univers
 		end,
 		pilot = if pilot then pilot.profiles.snapshot else nil,
 		loadPilot = if pilot then pilot.profiles.restore else nil,
+		career = career.snapshot, loadCareer = career.restore,
 		staff=if staff then staff.snapshot else nil,loadStaff=if staff then staff.restore else nil,
 		universe=if universe then universe.snapshot else nil,
 		loadUniverse=if universe then universe.restore else nil,
@@ -92,14 +105,15 @@ local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Univers
 	}, wild, competitions
 end
 
-local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?, universe: Universe.Universe?)
+local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?, universe: Universe.Universe?, flags: FeatureFlags)
 	local staff=if universe then Staff.new(function(owner,id)
 		return universe.world.id=="WORLD_HOME" and universe.travel.pending(owner)==nil
 			and (not id or universe.travel.horseAt(id)=="WORLD_HOME")
 	end,function(owner,id)
 		return pilot~=nil and pilot.rides.rideFor(owner,id)~=nil
 	end) else nil
-	local driver, wild, competitions = makeDriver(pilot,universe,staff)
+	local career = Career.new()
+	local driver, wild, competitions = makeDriver(pilot,universe,staff,career,flags)
 	local random = Random.new()
 	local visual = Visual.new(competitions.hasActiveEntrant)
 	local function claim(systems:unknown?,at:number):boolean
@@ -119,6 +133,49 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		jitter = function(): number return random:NextNumber() end,
 		log = log,
 	})
+	local function showStep(): boolean
+		if not flags.localShow then return false end
+		return session.system(function()
+			local at = os.time()
+			if #competitions.browse(nil, nil) == 0 then
+				competitions.create(organizer, { id = showId, name = "Mostra do Vale · avaliação lógica", mode = "morfologia",
+					region = "campos", category = { tier = "aberta" }, opens = at + 5, closes = at + 120,
+					prepares = at + 125, starts = at + 130, ends = at + 160,
+					minimum = 2, maximum = 12, fee = 0, payoutPercent = 0 })
+				return true
+			end
+			local event = competitions.view(showId)
+			if event.resultAt or event.cancelledAt or at < event.definition.starts then return false end
+			if not event.startedAt then
+				competitions.begin(organizer, showId)
+				return true
+			end
+			if at < event.definition.ends then return false end
+			competitions.assess(organizer, showId)
+			for _, result in ipairs(competitions.finalize(organizer, showId)) do
+				if result.place then career.record(result.owner, "competitor", showId) end
+			end
+			return true
+		end)
+	end
+	local function note(owner: number, request: Model.Intent)
+		local track = careerMilestones[request.kind]
+		if not track then return end
+		local evidence = if request.kind == "register_birth" or request.kind == "finish_training"
+			then request.target .. "_" .. assert(request.reference) else request.kind .. "_" .. request.target
+		career.record(owner, track, evidence)
+	end
+	local function showPresence(owner: number, online: boolean)
+		if not flags.localShow then return end
+		session.system(function()
+			if #competitions.browse(nil, nil) == 0 then return false end
+			local event = competitions.view(showId)
+			if event.cancelledAt or event.resultAt or os.time() >= event.definition.ends
+				or not competitions.registered(owner, showId) then return false end
+			local ok = pcall(competitions.connected, owner, showId, online)
+			return ok
+		end)
+	end
 	local function captureAction(owner: number, request: { read kind: string, read target: string, read reference: string? }): (boolean, string?)
 		if not pilot or not pilot.captureEnabled or not pilot.access(owner,"campos",true) then return false,"unavailable" end
 		local ok = pcall(function()
@@ -156,6 +213,26 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		pilot.sweepWild(keep)
 	end
 	local view = Interface.new({
+		careerRead = function(owner)
+			local cards: { Model.Card } = {}
+			local progress = career.read(owner)
+			for _, track in ipairs(Career.tracks) do
+				local count = progress[track]
+				table.insert(cards, { id = track, title = trackLabels[track],
+					fields = { { label = "Marcos registrados", value = tostring(count) .. "/" .. Career.limit },
+						{ label = "Nível", value = tostring(1 + math.floor(count / 6)) } },
+					subtitle = "Progresso pelas atividades realizadas no jogo" })
+			end
+			local dashboard = Property.dashboard(owner, owner)
+			table.insert(cards, { id = "financas", title = "Finanças do haras",
+				fields = { { label = "Receitas registradas", value = Model.currency(dashboard.finance.income) },
+					{ label = "Despesas registradas", value = Model.currency(dashboard.finance.expenses) },
+					{ label = "Saldo", value = Model.currency(dashboard.finance.balance) },
+					{ label = "Patrimônio estimado", value = Model.currency(dashboard.estimatedAssets) } },
+				link = "property" :: Model.Route })
+			return { cards = cards }
+		end,
+		localHorseMarket = flags.localHorseMarket,
 		staffRead=if staff then staff.read else nil,
 		universeRead=if universe then universe.read else nil,
 		locationFor=if universe then function(id) return assert(Places.get(universe.travel.horseAt(id))).name end else nil,
@@ -185,12 +262,12 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			return fields
 		end,
 		allowsAction = function(_owner, action)
-			if not Gateway.supports(action.kind,pilot~=nil,pilot~=nil and pilot.captureEnabled,universe~=nil) then return false end
+			if not Gateway.supports(action.kind,pilot~=nil,pilot~=nil and pilot.captureEnabled,universe~=nil,flags.localShow,flags.localHorseMarket) then return false end
 			if action.kind == "train" then return action.reference ~= nil and (Actions.workOnGround(action.reference)
 				or (pilot ~= nil and pilot.mountedActivities[action.reference]==true)) end
 			return true
 		end,
-		eventsFor = function()
+		eventsFor = function(owner, horse)
 			local events: { Interface.Event } = {}
 			for _, entry in ipairs(competitions.browse(nil, nil)) do
 				local def = entry.definition
@@ -203,7 +280,12 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 				table.insert(events, {
 					id = def.id, name = def.name, discipline = def.mode, category = def.category.tier,
 					phase = entry.state, fee = def.fee, enrolled = entry.entrants, maximum = def.maximum,
-					starts = def.starts, canEnter = false, canWithdraw = false, results = results,
+					starts = def.starts, results = results,
+					requirement = if def.id == showId then "Ensaio local de morfologia · dois participantes · sem prêmio" else nil,
+					canEnter = flags.localShow and def.id == showId and entry.state == "inscricoes_abertas"
+						and horse ~= nil and not competitions.registered(owner, def.id) and competitions.eligibility(owner, def.id, horse) == nil,
+					canWithdraw = flags.localShow and def.id == showId and entry.state == "inscricoes_abertas"
+						and competitions.registered(owner, def.id),
 				})
 			end
 			return events
@@ -228,9 +310,55 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			if not staff then return false,"unavailable" end
 			return staff.apply(owner,request)
 		end
+		if kind == "list_horse" or kind == "buy_horse" or kind == "cancel_listing" then
+			local marketPilot = pilot
+			if not flags.localHorseMarket or not marketPilot then return false, "unavailable" end
+			if not marketPilot.atHorseMarket(owner) then return false, "blocked" end
+			if kind == "list_horse" then
+				if not Registry.get(owner, request.target) then return false, "not_owner" end
+				if marketPilot.rides.rideFor(owner, request.target) then return false, "blocked" end
+				local valid, price = pcall(Economy.estimateHorse, owner, request.target)
+				if not valid or request.reference ~= tostring(price) then return false, "stale" end
+				local ok = pcall(Economy.listHorse, owner, request.requestId, request.target, price)
+				return ok, if ok then nil else "blocked"
+			end
+			if kind == "cancel_listing" then
+				local ok = pcall(Economy.cancelListing, owner, request.target)
+				return ok, if ok then nil else "blocked"
+			end
+			for _, listing in ipairs(Economy.listings()) do
+				if listing.id ~= request.target then continue end
+				if request.reference ~= tostring(listing.price) then return false, "stale" end
+				if marketPilot.rides.rideFor(listing.seller, listing.horseId) then return false, "blocked" end
+				if Economy.balance(owner) < listing.price then return false, "insufficient_funds" end
+				local ok = pcall(Economy.buyHorse, owner, request.requestId, listing.id)
+				if ok then
+					career.record(owner, "merchant", "purchase_" .. listing.horseId)
+					career.record(listing.seller, "merchant", "sale_" .. listing.horseId)
+					if marketPilot.rides.horsePosition(listing.seller, listing.horseId) then marketPilot.rides.remove(listing.seller, "disconnected") end
+				end
+				return ok, if ok then nil else "blocked"
+			end
+			return false, "unavailable"
+		end
+		if kind == "enter_event" or kind == "withdraw_event" then
+			if not flags.localShow or request.target ~= showId or #competitions.browse(nil, nil) == 0 then return false, "unavailable" end
+			if kind == "enter_event" then
+				if not pilot or not pilot.atSpecialtyDesk(owner) then return false, "blocked" end
+				local horse = request.reference
+				if not horse or not Registry.get(owner, horse) then return false, "not_owner" end
+				if pilot and pilot.rides.rideFor(owner, horse) then return false, "blocked" end
+				local ok = pcall(competitions.enter, owner, showId, horse)
+				return ok, if ok then nil else "blocked"
+			end
+			local ok = pcall(competitions.withdraw, owner, showId)
+			return ok, if ok then nil else "blocked"
+		end
 		if Gateway.universe(kind) then
 			if not universe then return false,"unavailable" end
-			return universe.apply(owner,request)
+			local ok, reason = universe.apply(owner,request)
+			if ok then note(owner, request) end
+			return ok, reason
 		end
 		if universe and universe.durable then
 			local horse=Registry.get(owner,request.target)
@@ -242,7 +370,11 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			return captureAction(owner,request)
 		end
 		if kind=="avatar" or kind=="decorate" or kind=="remove_decor" or kind=="purchase_prospect" then
-			if pilot then return pilot.apply(owner,request) end
+			if pilot then
+				local ok, reason = pilot.apply(owner,request)
+				if ok then note(owner, request) end
+				return ok, reason
+			end
 			return false,"unavailable"
 		end
 		if pilot then
@@ -253,12 +385,13 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 			end
 		end
 		local ok,reason = Actions.apply(owner,request,if pilot then pilot.mountedActivities else nil)
+		if ok then note(owner, request) end
 		if ok and pilot and (kind=="train" or kind=="finish_training" or kind=="cancel_training") then pilot.noteTraining(owner,request.target) end
 		return ok,reason
 	end
 	return {
 		session=session, read=view.read, apply=apply, disconnect=wild.disconnect, sceneStep=sceneStep,
-		staff=staff, staffStep=function() if staff then return session.system(function() return assert(staff).sweep(os.time()) end) end return false end,
+		showStep = showStep, showPresence = showPresence, staff=staff, staffStep=function() if staff then return session.system(function() return assert(staff).sweep(os.time()) end) end return false end,
 	}
 end
 

@@ -75,3 +75,5 @@ Execute `luau scripts/simulate-economy.luau` na raiz. Cada cenário começa com 
 | Revenda repetida | 1740 | 1800 | -460 | 0 | Dez ciclos no NPC com replay e cinco idas e voltas do mesmo cavalo |
 
 Na revenda repetida, dez compras e revendas ao NPC retiraram 60 SEL. Cinco ciclos de ida e volta do mesmo cavalo a 1.000 SEL retiraram outros 400 em taxas. Os reenvios não acrescentaram estoque. O cenário excessivo manteve saldo de 180 depois de bloquear uma compra de 250. Os resultados orientam o piloto e dependem dos parâmetros e das agendas descritas.
+
+[Piloto de mercado em memória](fase20-equestrian-career.md) · [Contrato de leilões](auction-system.md).

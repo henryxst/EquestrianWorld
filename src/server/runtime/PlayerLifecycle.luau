@@ -28,18 +28,22 @@ local function log(event: string, reason: string)
 	print(string.format("[Equestrian] event=%s outcome=%s", event, reason))
 end
 
+local Flags = require(script.Parent.Parent.career.FeatureFlags)
+local Specialty = require(game:GetService("ReplicatedStorage").EquestrianShared.career.SpecialtyPlan)
+
 local function start()
 	local id=ServerStorage:FindFirstChild("EquestrianWorldId")
 	local context=if id and id:IsA("StringValue") then assert(World.get(id.Value),"mapa Rojo inválido") else nil
-	local wildPreview=RunService:IsStudio() and context~=nil and context.id=="WORLD_WILD"
-	if context and not context.ready and not wildPreview then
+	local localPreview = RunService:IsStudio() and context ~= nil
+		and (context.id == "WORLD_WILD" or Specialty.get(context.id) ~= nil)
+	if context and not context.ready and not localPreview then
 		if RunService:IsStudio() then Scene.build(context) end
 		return
 	end
 	local legacyTest=game:GetAttribute("EquestrianPersistenceTest")==true
 	local durable=game:GetAttribute("EquestrianMultiPlaceTest")==true
 	assert(not legacyTest or (not context and RunService:IsStudio() and game.PlaceId>0),"persistência legado exige piloto de teste")
-	assert(not durable or (not wildPreview and context and game.GameId>0 and game.PlaceId>0 and (RunService:IsStudio()
+	assert(not durable or (not localPreview and context and game.GameId>0 and game.PlaceId>0 and (RunService:IsStudio()
 		or (game.PrivateServerId~="" and game.PrivateServerOwnerId==0))),"multi-place de teste exige place autorizado e servidor reservado")
 	local places: {[string]:number}=if durable then Transfer.configuration(assert(context)) else {}
 	local persistent=legacyTest or durable
@@ -69,7 +73,8 @@ local function start()
 	local pilot=if root then PilotService.new(root,function(owner) return eligible(owner) end,navigate,
 		not context and game:GetAttribute("EquestrianCaptureQA")==true and not persistent,ownerOf,playerFor,context,
 		if universe and durable then function(horse) return universe.travel.horseAt(horse)==universe.world.id end else nil) else nil
-	local runtime=Container.new(storage,persistent,log,pilot,universe)
+	local flags = Flags.resolve(studioMemory, if context then context.id else nil, game:GetAttribute("EquestrianLocalShow") == true, game:GetAttribute("EquestrianLocalHorseMarket") == true)
+	local runtime=Container.new(storage,persistent,log,pilot,universe,flags)
 	local session=runtime.session
 	local admitted: {[number]:boolean}={}
 	local sealing=false
@@ -79,7 +84,7 @@ local function start()
 	end
 	local gateway = Gateway.new({
 		unpack = Protocol.unpack,
-		pilot = pilot ~= nil, captureQA = pilot ~= nil and pilot.captureEnabled, universe=universe~=nil,
+		pilot = pilot ~= nil, captureQA = pilot ~= nil and pilot.captureEnabled, universe=universe~=nil, localShow=flags.localShow, localHorseMarket=flags.localHorseMarket,
 		available = eligible,
 		unavailable = function()
 			local phase = session.phase()
@@ -153,6 +158,7 @@ local function start()
 					continue
 				end
 				admitted[owner]=true
+				runtime.showPresence(owner, true)
 				occupants+=1
 				pending[player] = nil
 				if pilot then
@@ -209,7 +215,10 @@ local function start()
 			admitted[owner]=nil
 			if pilot then pilot.release(owner) end
 			gateway.forget(owner)
-			if session.available(owner) then runtime.disconnect(owner) end
+			if session.available(owner) then
+				runtime.showPresence(owner, false)
+				runtime.disconnect(owner)
+			end
 			session.leave(owner)
 		end),
 	}
@@ -258,6 +267,7 @@ local function start()
 				if session.start() and universe then assert(universe).rebuild() end
 			end
 			enterPending()
+			runtime.showStep()
 			if runtime.staffStep() then
 				local staff=runtime.staff
 				if staff then

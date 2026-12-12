@@ -36,3 +36,10 @@
 - A resposta de indisponibilidade a uma nova consulta não resolve a situação da solicitação original cujo retorno se perdeu. Conservar a intenção e o identificador até a resposta conclusiva. [Cenários de interface](tests/InterfaceExperience.test.luau)
 - Confirmamos que a 513ª ação nova do perfil é recusada, inclusive após a restauração. O mesmo recibo anterior ainda é reconhecido sem aplicar uma nova mutação. A retenção exige preservar essa propriedade. [Limites de persistência](docs/riscos-e-pendencias.md)
 - O conjunto de referência de 46 ossos é reproduzível no fixture. Um rig recebido pode omitir detalhes previstos e manter a cadeia semântica essencial e os pontos de attachments. [Auditoria de assets](docs/matriz-requisitos.md)
+
+## Fase 20
+
+- Uma revisão no gateway protege o pedido, enquanto um identificador do domínio protege o marco de carreira após a restauração. Os dois controles atuam em escopos diferentes.
+- Cotação autoritativa e confirmação do valor exibido evitam aplicar uma avaliação atualizada sem consentimento. O valor vindo da interface funciona como precondição.
+- O catálogo esportivo oferece classificação, elegibilidade e histórico em lógica pura. A mostra local reusa esses serviços com taxa zero e requer evidência física para qualquer ampliação.
+- A planta dos centros usa o módulo carregado pelo gerador. O exportador permite achar conflitos de espaço antes de abrir os Places no Studio.
