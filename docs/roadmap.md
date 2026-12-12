@@ -1,5 +1,9 @@
 # Roadmap de desenvolvimento remoto
 
+## Fase 19 · Mundo vivo
+
+O incremento introduz [rotinas de NPC, automação, folha e Reserva de observação](fase19-living-world.md). Produção avançada segue as fases próprias.
+
 ## Fase 18 · Universo e experiência
 
 O Vale e o Centro Comercial têm builds independentes. A revisão cobre território, handoff, interface e testes em memória. A produção completa de NPCs e funcionários, reprodução, competições especializadas e Aurora permanece nas fases próprias. [Estado detalhado](fase18-multiplace-premium.md)

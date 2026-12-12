@@ -70,6 +70,10 @@ local function start(root: Instance, remote: RemoteEvent, adapter: Controller.Ad
 		status.Text,status.Visible=text,true
 		task.delay(4,function() if status.Text==text then status.Visible=false end end)
 	end
+	table.insert(controls,PlayersLocal:GetAttributeChangedSignal("ValeRoutineNotice"):Connect(function()
+		local notice=PlayersLocal:GetAttribute("ValeRoutineNotice")
+		if type(notice)=="string" then message(notice) end
+	end))
 	local seq=0
 	local function send(kind: string, a: number?, b: number?)
 		seq+=1

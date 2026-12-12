@@ -29,6 +29,7 @@ export type Event = {
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
 }
 type Options = {
+	read staffRead: ((number, Model.Route)->Dataset)?,
 	read universeRead: ((number, Model.Query)->Dataset)?,
 	read locationFor: ((string)->string)?,
 	read pilot: boolean?, read captureEnabled: boolean?,
@@ -503,7 +504,9 @@ local function new(options: Options?)
 		local owner, screen = actor.userId, request.route
 		local horse = getHorse(owner, request.subject or request.active)
 		local data: Dataset = {}
-		if screen=="worldmap" or screen=="territory" then
+		if screen=="staff" or screen=="agenda" or screen=="activity_log" then
+			data=if config.staffRead then config.staffRead(owner,screen) else unavailable("Abra o Vale ou o Centro Comercial para consultar as rotinas.")
+		elseif screen=="worldmap" or screen=="territory" then
 			data=if config.universeRead then config.universeRead(owner,request) else unavailable("Abra o build de um mapa do universo.")
 		elseif screen == "horses" then data = horses(owner,config)
 		elseif screen == "horse" then data = if horse then horseProfile(actor, horse, config) else horseRequired()

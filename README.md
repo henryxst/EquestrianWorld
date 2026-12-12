@@ -1,5 +1,9 @@
 # Equestrian World
 
+## Fase 19 · Mundo vivo
+
+[Rotinas, funcionários, manadas e três builds locais](docs/fase19-living-world.md).
+
 ## Fase 18 · Universo e propriedades
 
 Projetos separados para o Vale e o Centro Comercial, com estrutura para cinco destinos futuros. A montagem de cada cenário ocorre em Play. [Relatório, artefatos e roteiro](docs/fase18-multiplace-premium.md)

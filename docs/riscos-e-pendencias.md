@@ -1,5 +1,9 @@
 # Riscos, modelo de ameaças e pendências de produção
 
+## Revisão da Fase 19
+
+Navegação, colisões e desempenho em Roblox continuam pendentes. O gravador exclusivo limita operação simultânea entre mapas. Captura da Reserva, áudio e ativos definitivos seguem fechados. [Roteiro](fase19-living-world.md#execução-e-revisão)
+
 ## Revisão da Fase 18
 
 O maior risco é a arquitetura de um gravador durável, que serializa a mudança entre Places. Teletransporte real, abertura em Studio e métricas mobile seguem pendentes. [Modelo de segurança e fila de riscos](fase18-validacao.md)

@@ -252,6 +252,20 @@ local function new(storage: Storage, driver: Driver, config: Config)
 		return { ok = true, code = "ok", revision = p.revision, pending = true }
 	end
 
+	local function system(apply: () -> boolean):boolean
+		if phase~="ready" or stopping or running or staged or not hasLease() then return false end
+		running=true
+		local ok,changed=pcall(apply)
+		running=false
+		if not ok or not hasLease() then
+			phase=if ok then "locked" else "failed"
+			config.log("system_quarantined",if ok then "expired" else "driver")
+			return false
+		end
+		if changed then dirty=true end
+		return changed
+	end
+
 	local function tick(): boolean
 		if phase == "ready" and now() >= due then return save(false) end
 		return false
@@ -268,7 +282,7 @@ local function new(storage: Storage, driver: Driver, config: Config)
 	end
 
 	return table.freeze({
-		start = start, enter = enter, leave = leave, available = available, run = run, tick = tick, shutdown = shutdown,
+		start = start, enter = enter, leave = leave, available = available, run = run, system=system, tick = tick, shutdown = shutdown,
 		save = function() return save(false) end,
 		phase = function() return phase end, playerPhase = function(owner: number): Phase return players[owner] or "not_loaded" end,
 		revision = function(owner: number): number?

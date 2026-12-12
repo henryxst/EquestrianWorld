@@ -12,6 +12,9 @@ local World = require(Shared.universe.WorldCatalog)
 local Universe = require(script.Parent.Parent.universe.UniverseService)
 local Travel = require(Shared.universe.TravelState)
 local Transfer = require(script.Parent.Parent.universe.WorldTransferService)
+local TerritoryPlan=require(Shared.universe.TerritoryPlan)
+local Workforce=require(Shared.living.Workforce)
+local Living=require(script.Parent.Parent.living.LivingSceneService)
 local Scene = require(script.Parent.Parent.universe.PlaceSceneService)
 local Gateway = require(script.Parent.RemoteGateway)
 local Container = require(script.Parent.ServiceContainer)
@@ -28,14 +31,15 @@ end
 local function start()
 	local id=ServerStorage:FindFirstChild("EquestrianWorldId")
 	local context=if id and id:IsA("StringValue") then assert(World.get(id.Value),"mapa Rojo inválido") else nil
-	if context and not context.ready then
+	local wildPreview=RunService:IsStudio() and context~=nil and context.id=="WORLD_WILD"
+	if context and not context.ready and not wildPreview then
 		if RunService:IsStudio() then Scene.build(context) end
 		return
 	end
 	local legacyTest=game:GetAttribute("EquestrianPersistenceTest")==true
 	local durable=game:GetAttribute("EquestrianMultiPlaceTest")==true
 	assert(not legacyTest or (not context and RunService:IsStudio() and game.PlaceId>0),"persistência legado exige piloto de teste")
-	assert(not durable or (context and game.GameId>0 and game.PlaceId>0 and (RunService:IsStudio()
+	assert(not durable or (not wildPreview and context and game.GameId>0 and game.PlaceId>0 and (RunService:IsStudio()
 		or (game.PrivateServerId~="" and game.PrivateServerOwnerId==0))),"multi-place de teste exige place autorizado e servidor reservado")
 	local places: {[string]:number}=if durable then Transfer.configuration(assert(context)) else {}
 	local persistent=legacyTest or durable
@@ -59,6 +63,7 @@ local function start()
 	local function ownerOf(player: Player): number? return Input.ownerId(player.UserId,studioMemory) end
 	local function playerFor(owner: number): Player? return Players:GetPlayerByUserId(Input.rawId(owner,studioMemory)) end
 	local root=if not usePilot then nil elseif context then Scene.build(context) else Vale.build()
+	local living=if context and root then Living.new(root,context.id) else nil
 	local universe=if context and root then Universe.new(context,root,places,durable,playerFor,navigate,
 		function(owner) return eligible(owner) end,ownerOf) else nil
 	local pilot=if root then PilotService.new(root,function(owner) return eligible(owner) end,navigate,
@@ -236,6 +241,7 @@ local function start()
 			delta += elapsed
 			if delta < 0.05 then return end
 			if pilot and not stopping then pilot.step(math.min(delta,0.12)) end
+			if living and not stopping then assert(living).update(os.clock()) end
 			delta = 0
 		end))
 	end
@@ -245,12 +251,48 @@ local function start()
 	task.spawn(function()
 		if session.start() and universe then assert(universe).rebuild() end
 		local nextLockCheck = os.clock() + 35
+		local nextRoster=0
 		while not stopping do
 			if session.phase() == "locked" and os.clock() >= nextLockCheck then
 				nextLockCheck = os.clock() + 35
 				if session.start() and universe then assert(universe).rebuild() end
 			end
 			enterPending()
+			if runtime.staffStep() then
+				local staff=runtime.staff
+				if staff then
+					for owner in pairs(admitted) do
+						local record=staff.records(owner)
+						local player=playerFor(owner)
+						local latest=if record then record.notes[#record.notes] else nil
+						if player and latest then
+							update:FireClient(player,{protocol=1,kind="routine",text=latest.kind.." · "..latest.result})
+						end
+					end
+				end
+			end
+			if living and universe and universe.world.id=="WORLD_HOME" and os.clock()>=nextRoster then
+				nextRoster=os.clock()+5
+				local workers: {Living.Worker}={}
+				local staff=runtime.staff
+				local shown: {[number]:boolean}={}
+				if staff then
+					for _, plot in ipairs(TerritoryPlan.parcels) do
+						local estate=universe.territory.inspect(plot.id)
+						if not estate or shown[estate.owner] then continue end
+						shown[estate.owner]=true
+						local record=staff.records(estate.owner)
+						if record then
+							for index,worker in ipairs(record.staff) do
+								if #workers>=16 then break end
+								table.insert(workers,{id="staff_"..worker.id,title=Workforce.nameFor(worker.id).." · "..Workforce.jobs[worker.role].title,
+									shift=worker.shift,task=worker.task,x=plot.x-8+4*index,z=plot.z})
+							end
+						end
+					end
+				end
+				assert(living).setWorkers(workers)
+			end
 			session.tick()
 			if pilot then assert(pilot).rides.sweep(); runtime.sceneStep() end
 			task.wait(2)

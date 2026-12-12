@@ -1,5 +1,11 @@
 # Aprendizados verificados
 
+## Fase 19 · Aprendizados verificados
+
+- O checkpoint persistente por haras e tarefa impede que um segundo contrato repita o consumo na mesma janela depois de uma restauração.
+- A auditoria encontrou que o adaptador cliente descartava três rotas válidas usadas por prompts da Fase 18.
+- Tempo visual, período de folha e progresso biológico precisam de escalas independentes. [Resultados](docs/fase19-living-world.md)
+
 ## Fase 18 · Aprendizados verificados
 
 - O mesmo lease que evita sobrescrita permite transferir o agregado, mas não sustenta mercados e regiões atuando simultaneamente com a estratégia atual. A simulação exercitou entrega, fencing, retorno e recuperação.

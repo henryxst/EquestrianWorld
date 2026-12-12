@@ -22,9 +22,10 @@ local Universe = require(script.Parent.Parent.universe.UniverseService)
 local SharedUniverse=game:GetService("ReplicatedStorage").EquestrianShared.universe
 local TravelState = require(SharedUniverse.TravelState)
 local Places=require(SharedUniverse.WorldCatalog)
+local Staff=require(script.Parent.Parent.living.StaffService)
 local Visual = require(script.Parent.Parent.mount.VisualService)
 
-local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Universe?)
+local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Universe?, staff: Staff.Staff?)
 	local wild = Capture.new({
 		access = if pilot then pilot.access else function() return false end,
 		presence = if pilot then pilot.presence else function() return nil end,
@@ -56,6 +57,7 @@ local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Univers
 		end,
 		pilot = if pilot then pilot.profiles.snapshot else nil,
 		loadPilot = if pilot then pilot.profiles.restore else nil,
+		staff=if staff then staff.snapshot else nil,loadStaff=if staff then staff.restore else nil,
 		universe=if universe then universe.snapshot else nil,
 		loadUniverse=if universe then universe.restore else nil,
 		competitions = competitions.snapshot,
@@ -91,7 +93,13 @@ local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Univers
 end
 
 local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?, universe: Universe.Universe?)
-	local driver, wild, competitions = makeDriver(pilot,universe)
+	local staff=if universe then Staff.new(function(owner,id)
+		return universe.world.id=="WORLD_HOME" and universe.travel.pending(owner)==nil
+			and (not id or universe.travel.horseAt(id)=="WORLD_HOME")
+	end,function(owner,id)
+		return pilot~=nil and pilot.rides.rideFor(owner,id)~=nil
+	end) else nil
+	local driver, wild, competitions = makeDriver(pilot,universe,staff)
 	local random = Random.new()
 	local visual = Visual.new(competitions.hasActiveEntrant)
 	local function claim(systems:unknown?,at:number):boolean
@@ -148,6 +156,7 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		pilot.sweepWild(keep)
 	end
 	local view = Interface.new({
+		staffRead=if staff then staff.read else nil,
 		universeRead=if universe then universe.read else nil,
 		locationFor=if universe then function(id) return assert(Places.get(universe.travel.horseAt(id))).name end else nil,
 		pilot = pilot ~= nil,
@@ -215,6 +224,10 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 	})
 	local function apply(owner: number, request: Model.Intent): (boolean, string?)
 		local kind = request.kind
+		if string.sub(kind,1,6)=="staff_" then
+			if not staff then return false,"unavailable" end
+			return staff.apply(owner,request)
+		end
 		if Gateway.universe(kind) then
 			if not universe then return false,"unavailable" end
 			return universe.apply(owner,request)
@@ -245,6 +258,7 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 	end
 	return {
 		session=session, read=view.read, apply=apply, disconnect=wild.disconnect, sceneStep=sceneStep,
+		staff=staff, staffStep=function() if staff then return session.system(function() return assert(staff).sweep(os.time()) end) end return false end,
 	}
 end
 

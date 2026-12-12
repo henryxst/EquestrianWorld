@@ -87,7 +87,7 @@ local function new(world: World.Map,root: Folder, places:{[string]:number}, dura
 		local cards: {Model.Card}={}
 		if query.route=="worldmap" then
 			for _, map in ipairs(World.maps) do
-				local state=if map.id==world.id then "Local atual" elseif not map.ready then "Em desenvolvimento"
+				local state=if map.id==world.id then "Local atual" elseif map.id=="WORLD_WILD" then "Reserva disponível em Play local · captura fechada" elseif not map.ready then "Em desenvolvimento"
 					elseif not durable or not places[map.id] then "Viagem não configurada" else "Embarque na estação"
 				local commands: {Model.Action}={}
 				if durable and World.canTravel(world.id,map.id,map.region,places) then

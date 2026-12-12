@@ -1,5 +1,6 @@
 --!strict
 
+local Players=game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.EquestrianShared
@@ -40,8 +41,12 @@ local function new(): (Controller.Adapter, (()->()) -> (), () -> (), ((Model.Rou
 			local envelope = raw :: { [string]: unknown }
 			if envelope.protocol ~= 1 then return end
 			if envelope.kind == "profile" and envelope.state == "ready" and refresh then refresh() end
+			if envelope.kind=="routine" and type(envelope.text)=="string" and #envelope.text<=170 then
+				Players.LocalPlayer:SetAttribute("ValeRoutineNotice",envelope.text)
+			end
 			local route = envelope.route
-			if envelope.kind == "navigate" and navigate and (route == "market" or route == "horses" or route == "exploration") then
+			if envelope.kind == "navigate" and navigate and (route == "market" or route == "horses" or route == "exploration"
+				or route=="property" or route=="territory" or route=="worldmap") then
 				navigate(route,if type(envelope.subject) == "string" then envelope.subject else nil)
 			end
 		end))

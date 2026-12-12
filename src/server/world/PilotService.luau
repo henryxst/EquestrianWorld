@@ -7,6 +7,8 @@ local Layout = require(Shared.world.RuralLayout)
 local Budget = require(Shared.world.ValeBudget)
 local Market = require(Shared.universe.MarketPlan)
 local World = require(Shared.universe.WorldCatalog)
+local Residents=require(Shared.living.Residents)
+local Sim=require(Shared.living.Simulation)
 local Plan = require(Shared.world.BuildingPlan)
 local Items = require(Shared.catalog.ItemCatalog)
 local Map = require(script.Parent.ValeService)
@@ -28,6 +30,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	context: World.Map?, horseHere: ((string)->boolean)?)
 	local rides = Mount.new(root,available,ownerOf,playerFor)
 	local isMarket=context~=nil and context.id=="WORLD_MARKET"
+	local isWild=context~=nil and context.id=="WORLD_WILD"
 	type Vendor = {read title:string,read key:string,read route:string,read x:number,read z:number}
 	local shops: {Vendor}={}
 	if isMarket then
@@ -126,7 +129,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 				draw(owner)
 		end
 		appearance(player)
-		if not homes[owner] then
+		if not isWild and not homes[owner] then
 			local home = Rules.slot(occupied,horseSlots)
 			if home then
 				local x,z = Rules.home(home)
@@ -136,14 +139,20 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 			end
 		end
 	end
+	local servicePrompts: {[string]:ProximityPrompt}={}
 	for _, npc in ipairs(shops) do
 		local body = Map.box(root,npc.title,npc.x,20,npc.z,1.6,2.4,0.9,Color3.fromRGB(83,112,89),Enum.Material.SmoothPlastic,true)
-		Map.box(root,"Chapéu",npc.x,21.9,npc.z,1.45,.32,1.25,Color3.fromRGB(105,71,40),Enum.Material.Wood,true)
-		Map.box(root,"Cabeça",npc.x,21.35,npc.z,1.05,1.0,.88,Color3.fromRGB(191,133,95),Enum.Material.SmoothPlastic,true)
+		if isMarket then
+			body.Transparency,body.CanCollide,body.CanQuery=1,false,false
+		else
+			Map.box(root,"Chapéu",npc.x,21.9,npc.z,1.45,.32,1.25,Color3.fromRGB(105,71,40),Enum.Material.Wood,true)
+			Map.box(root,"Cabeça",npc.x,21.35,npc.z,1.05,1.0,.88,Color3.fromRGB(191,133,95),Enum.Material.SmoothPlastic,true)
+		end
 		Map.sign(root,Vector3.new(npc.x,22,npc.z),npc.title)
 		local prompt=Instance.new("ProximityPrompt")
-		prompt.ActionText,prompt.ObjectText,prompt.MaxActivationDistance="Conversar",npc.title,10
+		prompt.ActionText,prompt.ObjectText,prompt.MaxActivationDistance=if isMarket then "Atendimento 24 h" else "Conversar",npc.title,10
 		prompt.Parent=body
+		servicePrompts[npc.key]=prompt
 		prompt.Triggered:Connect(function(player)
 			local owner = ownerOf(player)
 			if owner and available(owner) and near(owner,npc.x,npc.z,11) then navigate(player,npc.route,npc.key) end
@@ -151,7 +160,7 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	end
 	local depot=Layout.site.deposito
 	local depotEntrance=Vector3.new(depot.x,20,depot.z-depot.d/2-1.5)
-	if not isMarket then
+	if not isMarket and not isWild then
 		local post=Map.part(root,"Acesso ao depósito",Vector3.new(1,2,1),CFrame.new(depotEntrance),
 			Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
 		local depotPrompt=Instance.new("ProximityPrompt")
@@ -299,13 +308,26 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		if now-last<0.7 then return end
 		last=now
 		clock(now)
+		local calendar=Sim.calendar(now)
+		if root:GetAttribute("WorldDay")~=calendar.day then root:SetAttribute("WorldDay",calendar.day);root:SetAttribute("WorldSeason",calendar.season) end
 		if isMarket then
 			local anchor,cycle=root:GetAttribute("ClockAnchor"),root:GetAttribute("CycleSeconds")
 			if type(anchor)=="number" and type(cycle)=="number" then
 				local shift=World.shift(((now-anchor)%cycle)/cycle*24)
-				if root:GetAttribute("ValeShift")~=shift then root:SetAttribute("ValeShift",shift) end
+				if root:GetAttribute("ValeShift")~=shift then
+					root:SetAttribute("ValeShift",shift)
+					for _, vendor in ipairs(shops) do
+						local resident=Residents.merchant(vendor.key,math.floor(((now-anchor)%cycle)/cycle*24))
+						if resident then
+							root:SetAttribute("Atendimento_"..vendor.key,resident.name)
+							local prompt=servicePrompts[vendor.key]
+							if prompt then prompt.ObjectText=resident.name.." · "..vendor.title end
+						end
+					end
+				end
 			end
 		end
+		if context and not isWild then rides.idle(now,tostring(root:GetAttribute("Weather") or "sol"),calendar.hour) end
 		for owner in pairs(homes) do rides.refreshVitals(owner) end
 		for owner,row in pairs(course) do
 			local p = trainingPosition(owner,row.horse,mountedActivities[row.activity]==true)
