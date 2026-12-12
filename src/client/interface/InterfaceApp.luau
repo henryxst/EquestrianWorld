@@ -20,7 +20,7 @@ type State = Controller.State
 local SECTIONS: { { label: string, routes: { Route } } } = {
 	{ label = "Manejo", routes = {"horses", "care", "training", "gear"} },
 	{ label = "Administração", routes = {"property", "territory", "worldmap", "inventory", "market", "trade"} },
-	{ label = "Rotinas do haras", routes = {"staff", "agenda", "activity_log"} },
+	{ label = "Carreira e rotinas", routes = {"career", "staff", "agenda", "activity_log"} },
 	{ label = "Criação e campo", routes = {"genetics", "breeding", "exploration", "competitions", "mount"} },
 	{ label = "Preferências", routes = {"settings", "help", "credits"} },
 }

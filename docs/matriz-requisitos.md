@@ -41,3 +41,19 @@ A revisão usa o GDD, o roadmap, a arquitetura, a direção artística e os cont
 | Produção da Aurora e teste FBX | [Aurora](aurora.md), [inspetor](../tools/blender/inspect_asset.py), [pipeline](pipeline-3d.md) | Blender 4.3.2 passou ida e volta com fixture sintético | Apenas contrato | Pesquisar e licenciar modelo, revisar proporções e rig, skinning, marcha real e importar no Studio. |
 | Piquete, baia, trilha, mapa, áudio e ambientes | [GDD](gdd.md), [arte](direcao-artistica.md), [plano visual](plano-producao-visual.md) | Templates testados, sem cena de produção | Pendente | Começar pela fatia da Aurora. Produção de áudio, revelação do mapa e outros contextos vêm após comprovação da fatia. |
 | Multiplayer, dispositivos móveis, teste de publicação e operação | [Primeira execução](primeira-execucao.md), [riscos](riscos-e-pendencias.md) | Contratos e benchmark de lógica locais | Bloqueado | Exige Studio com clientes, place DataStore isolado, benchmark nos dispositivos, revisão e autorização de publicação. |
+
+## Fase 20
+
+| Requisito | Estado | Evidência e limite |
+| --- | --- | --- |
+| Identidade, genética, pedigree, gestação, nascimento e crescimento | Testada remotamente | Registro e domínios preservados. Suítes de registro, reprodução e propriedades. Novos afixos pendentes |
+| Formação do plantel e economia do haras | Implementada | Painel de carreira lê progresso e resumo financeiro reais. Hospedagem, produção de ração e contratação comercial pendentes |
+| Treinamento e fadiga | Testada remotamente | Domínio anterior e centro em Play local. Treino autônomo de desempenho e percurso físico pendentes |
+| Competição e morfologia | Testada remotamente no domínio | Evento gratuito com histórico. O fluxo de inscrição no Studio segue pendente. Marcha, prêmios e telemetria fechados |
+| Captura e domesticação | Testada remotamente no domínio | Aquisição única em concorrência e carência de revenda preservadas. Captura espacial fechada na Reserva |
+| Mercado de cavalos | Implementada com gate | Transação anterior testada em memória. Proximidade, interface e controle de montaria no Studio pendentes |
+| Leilões, trocas e serviços entre jogadores | Bloqueada | Rodada lógica testada. Custódia, liquidação, remotes e infraestrutura definitivos pendentes |
+| Carreira | Testada remotamente na lógica | Cinco trilhas, persistência versão 1 e deduplicação. Layout e fluxo reais da interface ainda em revisão |
+| Quatro centros especializados | Implementada | Builds independentes e planta das coordenadas. Teletransporte entre Places segue indisponível para os centros |
+
+[Relatório da fase](fase20-equestrian-career.md)

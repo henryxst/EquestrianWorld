@@ -420,6 +420,11 @@ local function new(deps: Dependencies)
 	end
 
 	type View = typeof(view(""))
+	local function registered(actor: number, id: string): boolean
+		local entry = event(id).entries[user(actor)]
+		return entry ~= nil and entry.withdrawn == nil
+	end
+
 	local function browse(mode: string?, tier: string?)
 		local result: { View } = {}
 		for id, e in pairs(events) do
@@ -784,7 +789,7 @@ local function new(deps: Dependencies)
 
 	return table.freeze({
 		create = create, eligibility = eligibility, enter = enter, withdraw = withdraw, connected = connected,
-		cancel = cancel, begin = begin, stop = stop, assess = assess, finalize = finalize, view = view, browse = browse, ranking = ranking, hasActiveEntrant = hasActiveEntrant,
+		cancel = cancel, begin = begin, stop = stop, assess = assess, finalize = finalize, view = view, registered = registered, browse = browse, ranking = ranking, hasActiveEntrant = hasActiveEntrant,
 		historyHorse = function(horse: string) return history(identifier(horse, "cavalo"), nil) end,
 		historyPlayer = function(owner: number) return history(nil, user(owner)) end,
 		horseTitles = function(horse: string) return titles(identifier(horse, "cavalo"), nil) end,

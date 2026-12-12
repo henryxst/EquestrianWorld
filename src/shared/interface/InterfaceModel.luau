@@ -2,7 +2,7 @@
 
 export type Route = "welcome" | "hud" | "horses" | "horse" | "care" | "inventory" | "gear" | "market" | "trade"
 	| "genetics" | "breeding" | "training" | "property" | "exploration" | "competitions" | "mount"
-	| "settings" | "help" | "credits" | "worldmap" | "territory" | "staff" | "agenda" | "activity_log"
+	| "settings" | "help" | "credits" | "worldmap" | "territory" | "staff" | "agenda" | "activity_log" | "career"
 export type Mode = "demo" | "services"
 export type Status = "loading" | "ready" | "empty" | "error" | "stale" | "unavailable"
 export type Field = { label: string, value: string, progress: number? }
@@ -31,7 +31,7 @@ export type View = { schema: number, revision: number, route: Route, mode: Mode,
 type Plain = { [string]: unknown }
 
 local ROUTES: { [Route]: string } = {
-	staff="Funcionários", agenda="Agenda do haras", activity_log="Diário de atividades", worldmap="Mapa do universo", territory="Território", welcome = "Início", hud = "Visão geral", horses = "Cavalos", horse = "Ficha do cavalo", care = "Saúde e cuidados",
+	career = "Carreira equestre", staff="Funcionários", agenda="Agenda do haras", activity_log="Diário de atividades", worldmap="Mapa do universo", territory="Território", welcome = "Início", hud = "Visão geral", horses = "Cavalos", horse = "Ficha do cavalo", care = "Saúde e cuidados",
 	inventory = "Inventário", gear = "Equipamentos", market = "Mercado", trade = "Comércio", genetics = "Genética e pedigree",
 	breeding = "Reprodução", training = "Treinamento", property = "Haras", exploration = "Exploração",
 	competitions = "Competições", mount = "Montaria", settings = "Configurações", help = "Ajuda", credits = "Créditos",

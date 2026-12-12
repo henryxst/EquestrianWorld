@@ -7,6 +7,7 @@ local Layout = require(Shared.world.RuralLayout)
 local Budget = require(Shared.world.ValeBudget)
 local Market = require(Shared.universe.MarketPlan)
 local World = require(Shared.universe.WorldCatalog)
+local Specialty=require(Shared.career.SpecialtyPlan)
 local Residents=require(Shared.living.Residents)
 local Sim=require(Shared.living.Simulation)
 local Plan = require(Shared.world.BuildingPlan)
@@ -31,6 +32,8 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	local rides = Mount.new(root,available,ownerOf,playerFor)
 	local isMarket=context~=nil and context.id=="WORLD_MARKET"
 	local isWild=context~=nil and context.id=="WORLD_WILD"
+	local specialty = if context then Specialty.get(context.id) else nil
+	local isTrainingCenter = context ~= nil and context.id == "WORLD_TRAINING"
 	type Vendor = {read title:string,read key:string,read route:string,read x:number,read z:number}
 	local shops: {Vendor}={}
 	if isMarket then
@@ -129,11 +132,14 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 				draw(owner)
 		end
 		appearance(player)
-		if not isWild and not homes[owner] then
+		if not isWild and (not specialty or isTrainingCenter) and not homes[owner] then
 			local home = Rules.slot(occupied,horseSlots)
 			if home then
 				local x,z = Rules.home(home)
 				if isMarket then x=-61+(home-1)%3*6;z=19+math.floor((home-1)/3)*7 end
+				if isTrainingCenter then
+					x,z = -54 + (home-1)%4*7, 89 + math.floor((home-1)/4)*7
+				end
 				occupied[home],homes[owner] = owner,home
 				rides.add(owner,Vector3.new(x,if home<=3 and not isMarket then 18.35 else 18,z),horseHere)
 			end
@@ -160,7 +166,20 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	end
 	local depot=Layout.site.deposito
 	local depotEntrance=Vector3.new(depot.x,20,depot.z-depot.d/2-1.5)
-	if not isMarket and not isWild then
+	if specialty then
+		local post=Map.box(root,specialty.title,specialty.x+4,19,specialty.z,0.65,2,0.65,
+			Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
+		local prompt=Instance.new("ProximityPrompt")
+		prompt.ActionText,prompt.ObjectText,prompt.MaxActivationDistance="Abrir painel",specialty.title,9
+		prompt.Parent=post
+		prompt.Triggered:Connect(function(player)
+			local owner = ownerOf(player)
+			if owner and available(owner) and near(owner,specialty.x+4,specialty.z,10) then
+				navigate(player,specialty.route,nil)
+			end
+		end)
+	end
+	if not isMarket and not isWild and not specialty then
 		local post=Map.part(root,"Acesso ao depósito",Vector3.new(1,2,1),CFrame.new(depotEntrance),
 			Color3.fromRGB(105,71,40),Enum.Material.Wood,false)
 		local depotPrompt=Instance.new("ProximityPrompt")
@@ -180,6 +199,10 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 		end
 		return false
 	end
+	local function atSpecialtyDesk(owner: number): boolean
+		return specialty ~= nil and near(owner, specialty.x+4, specialty.z, 13)
+	end
+
 	local function atProperty(owner: number): boolean
 		if isMarket then return false end
 		local slot = owners[owner]
@@ -340,6 +363,13 @@ local function new(root: Folder, available: (number) -> boolean, navigate: (Play
 	end
 	return table.freeze({
 		rides=rides,profiles=profiles,assign=assign,appearance=appearance,merchant=merchant,atProperty=atProperty,
+		atSpecialtyDesk = atSpecialtyDesk,
+		atHorseMarket = function(owner: number): boolean
+			for _, shop in ipairs(shops) do
+				if shop.key == "horses" then return near(owner,shop.x,shop.z,14) end
+			end
+			return false
+		end,
 		apply=apply, trainAllowed=trainAllowed, mountedActivities=mountedActivities, access=access,presence=presence,showWild=showWild,sweepWild=sweepWild,
 		step=step,captureEnabled=experimentalCapture,
 		noteTraining=function(owner: number, horse: string)

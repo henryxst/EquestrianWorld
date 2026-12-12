@@ -13,6 +13,7 @@ type Ports = {
 	read capture: () -> unknown, read loadCapture: (unknown) -> (),
 	read property: (number) -> unknown, read loadProperty: (number, unknown) -> (),
 	read pilot: ((number) -> unknown)?, read loadPilot: ((number, unknown?) -> ())?,
+	read career: (() -> unknown)?, read loadCareer: ((unknown?) -> ())?,
 	read staff: (() -> unknown)?, read loadStaff: ((unknown?) -> ())?,
 	read universe: (() -> unknown)?, read loadUniverse: ((unknown?) -> ())?,
 	read competitions: () -> unknown, read loadCompetitions: (unknown) -> (),
@@ -38,6 +39,7 @@ local function new(ports: Ports)
 		end
 		return { schemaVersion = 1, registry = ports.registry(), owners = owners, horses = horses,
 			economy = ports.economy(), capture = ports.capture(), competitions = ports.competitions(),
+			career = if ports.career then ports.career() else nil,
 			universe=if ports.universe then ports.universe() else nil,staff=if ports.staff then ports.staff() else nil }
 	end
 
@@ -75,6 +77,7 @@ local function new(ports: Ports)
 		end
 		ports.loadCompetitions(saved.competitions)
 		if ports.loadUniverse then ports.loadUniverse(saved.universe) end
+		if ports.loadCareer then ports.loadCareer(saved.career) end
 		if ports.loadStaff then ports.loadStaff(saved.staff) end
 	end
 

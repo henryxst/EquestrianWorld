@@ -77,3 +77,5 @@ O adaptador de servidor é acionado por configuração confiável de organizador
 | Tentativa de explorar premiação | Aberta | DQ (faltas) | DQ (faltas) |
 Duas inscrições de 100 SEL, 135 SEL pagos, redução líquida de 65 SEL, reputação do vencedor 4.
 A segunda inscrição pela mesma conta foi recusada. Repetir a finalização preservou os saldos.
+
+[Mostra local e teste de dois clientes da Fase 20](fase20-equestrian-career.md#revisão-no-studio).

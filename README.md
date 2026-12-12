@@ -101,3 +101,5 @@ No Studio, pressione **Play** para acessar o Caderno do Haras com sessão de jog
 - [Regras de contribuição e automação](AGENTS.md)
 
 O repositório oficial é [henryxst/EquestrianWorld](https://github.com/henryxst/EquestrianWorld). Trabalhe em branch de desenvolvimento e submeta alterações por pull request à branch que contém o último incremento do qual a entrega depende.
+
+A documentação da carreira e os quatro Places especializados estão no [relatório da Fase 20](docs/fase20-equestrian-career.md).

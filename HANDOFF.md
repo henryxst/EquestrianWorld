@@ -47,3 +47,9 @@ Arquivos de build, testes, relatórios e fixtures são gerados em `build/` e fic
 ## Pendências e sequência
 
 O ambiente remoto executou Luau, validou estaticamente as APIs Roblox e repetiu o ensaio sintético no Blender. Windows, Roblox Studio, DataStore real, UIs em dispositivo, importação da égua, montagem real e desempenho em multiplayer permanecem pendentes. Após autorização para a próxima fase, selecionar o modelo licenciado da Aurora, validar primeiro a sessão em memória no Studio e preparar a fatia de baia, piquete e trilha. [Windows e Studio](docs/primeira-execucao.md) · [Plano de produção](docs/plano-producao-visual.md)
+
+## Continuidade da Fase 20
+
+Branch `dev/fase20-equestrian-career-economy` sobre o PR #20. Consulte o [relatório da Fase 20](docs/fase20-equestrian-career.md) para os quatro Places, a planta, comandos e roteiro de validação. A janela local de inscrição abre no começo da sessão. Dois clientes e proximidade ao balcão fazem parte do teste.
+
+Carreira vai no mesmo snapshot do perfil. Adicionar evidência de progresso exige um identificador confirmado pelo domínio. O mercado em memória reutiliza o serviço existente. Mantenha publicação, modalidades biomecânicas e operações distribuídas sob os [sinalizadores](docs/feature-flags.md).
