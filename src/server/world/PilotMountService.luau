@@ -11,6 +11,8 @@ local Vale = require(Shared.world.Vale)
 local Map = require(script.Parent.ValeService)
 local Input = require(script.Parent.PilotInput)
 
+local Simulation=require(Shared.living.Simulation)
+
 local speeds = table.freeze({8, 16, 23, 32})
 local names = table.freeze({"Passo", "Marcha picada (piloto)", "Marcha acelerada (piloto)", "Galope (piloto)"})
 type Animal = { owner: number, model: Model, base: Part, home: Vector3 }
@@ -274,12 +276,56 @@ local function new(parent: Folder, available: (number) -> boolean, ownerOf: (Pla
 		player:SetAttribute("ValeHorseTraining",if active then string.gsub(active.activity,"_"," ") else "Sem treino ativo")
 		if not projection.canWork then mounts.invalidateRider(owner,"ineligible") end
 	end
+	local idleDue=0
+	local function idle(now:number,weather:string,hour:number)
+		if now<idleDue then return end
+		idleDue=now+1.4
+		local rs=RaycastParams.new()
+		rs.RespectCanCollide=true
+		rs.FilterType=Enum.RaycastFilterType.Exclude
+		for id,animal in pairs(horses) do
+			local owner=animal.owner
+			if mounts.rider(owner) or not animal.model.Parent then continue end
+			local horse=Registry.get(owner,id)
+			if not horse or not Care.getBodyCondition(owner,id) then continue end
+			local player=playerFor(owner)
+			local character=player and player.Character
+			if not character then continue end
+			local at=animal.base.Position
+			local distance=(character:GetPivot().Position-at).Magnitude
+			if distance>144 then continue end
+			local projection=Care.get(owner,id)
+			local other=math.huge
+			for _, neighbor in pairs(horses) do if neighbor~=animal then other=math.min(other,(neighbor.base.Position-at).Magnitude) end end
+			local state=Simulation.horse({satiety=projection.state.needs.satiety,hydration=projection.state.needs.hydration,
+				energy=projection.vitals.energy,health=projection.vitals.health,trust=horse.state.trust},
+				{weather=weather,training=Training.projection(owner,id).active~=nil,temper=horse.profile.temperamentId,
+					warm=weather=="sol",proximity=math.min(distance,other)},hour)
+			animal.model:SetAttribute("LivingState",state)
+			if state=="treino" or state=="repouso" or state=="observar" or (at-animal.home).Magnitude>10 then continue end
+			local goal=animal.home
+			if state~="abrigo" and state~="sombra" then
+				local angle=math.floor(now/5)*.8
+				goal+=Vector3.new(math.cos(angle)*2.8,0,math.sin(angle)*2.8)
+			end
+			local delta=Vector3.new(goal.X-at.X,0,goal.Z-at.Z)
+			if delta.Magnitude<.65 then continue end
+			local step=delta.Unit*math.min(delta.Magnitude,1.05)
+			rs.FilterDescendantsInstances={animal.model,character}
+			local floor=workspace:Raycast(at+step+Vector3.yAxis*3,-Vector3.yAxis*9,rs)
+			local obstruction=workspace:Blockcast(CFrame.new(at),Vector3.new(2.2,3.1,3.4),step,rs)
+			if floor and not obstruction and floor.Material~=Enum.Material.Water and floor.Normal.Y>.8 and math.abs(floor.Position.Y+2.9-at.Y)<1.25 then
+				local pivot=floor.Position+Vector3.yAxis*2.9
+				animal.model:PivotTo(CFrame.lookAt(pivot,pivot+delta.Unit))
+			end
+		end
+	end
 	local function horsePosition(owner: number, id: string): Vector3?
 		local animal = horses[id]
 		return if animal and animal.owner==owner and animal.model.Parent then animal.base.Position else nil
 	end
 	return table.freeze({ add = add, remove = remove, command = command, step = step, sweep = mounts.tick, horsePosition = horsePosition,
-		rideFor = rideFor, refreshVitals=refreshVitals })
+		rideFor = rideFor, refreshVitals=refreshVitals,idle=idle })
 end
 
 return table.freeze({ new = new, visual = visual })

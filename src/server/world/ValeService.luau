@@ -15,7 +15,7 @@ local MATERIALS = {
 }
 local HEIGHT = 84
 
-local function terrain()
+local function terrain(seed:number)
 	local t, half, cell = Workspace.Terrain, Vale.size/2, 4
 	local height = HEIGHT
 	local regions: { Region3 } = {}
@@ -42,7 +42,7 @@ local function terrain()
 			materials[i],occupancies[i],liquids[i]={},{},{}
 			for j=1,height/cell do materials[i][j],occupancies[i][j],liquids[i][j]={},{},{} end
 			for k=1,8 do
-				local c = Vale.sample(Vale.seed,lower.X+i*cell-2,lower.Z+k*cell-2)
+				local c = Vale.sample(seed,lower.X+i*cell-2,lower.Z+k*cell-2)
 				for j=1,height/cell do
 					local base = (j-1)*cell
 					local ground = math.clamp((c.height-base)/cell,0,1)
@@ -79,7 +79,7 @@ local function checkStructures()
 	end
 end
 
-local function build(): Folder
+local function build(reserve: boolean?): Folder
 	local found=Workspace:FindFirstChild("ValeDosMarchadores")
 	if found then
 		assert(found:IsA("Folder") and found:GetAttribute("ValeSchema")==2 and found:GetAttribute("Ready"),
@@ -94,9 +94,15 @@ local function build(): Folder
 	world.Name="ValeDosMarchadores"
 	world:SetAttribute("ValeSchema",2)
 	world.Parent=Workspace
-	terrain()
+	local seed=if reserve then 1834 else Vale.seed
+	terrain(seed)
 	local b=Vale.bridge
 	Rural.bridge(world,b.x,b.z,b.length,b.width,b.height)
+	if reserve then
+		for _, marker in ipairs({{x=-94,z=18,name="Mirante da Reserva"},{x=94,z=42,name="Vargem · observação"},{x=-128,z=-12,name="Encosta · observação"}}) do
+			Pieces.sign(world,Vector3.new(marker.x,Vale.sample(seed,marker.x,marker.z).height+2,marker.z),marker.name)
+		end
+	else
 	for _, house in ipairs(Layout.houses) do Rural.house(world,house) end
 	for _, pen in ipairs(Layout.paddocks) do Rural.paddock(world,pen.id,pen.x,pen.z,pen.w,pen.d,pen.gate) end
 	local location=Layout.spawn
@@ -111,12 +117,13 @@ local function build(): Folder
 		local elevation=Vale.sample(Vale.seed,point.x,point.z).height
 		Pieces.sign(world,Vector3.new(point.x+3,elevation+2,point.z),point.title)
 	end
+	end
 	local ruralParts=0
 	for _, instance in ipairs(world:GetDescendants()) do
 		if instance:IsA("BasePart") then ruralParts+=1 end
 	end
 	if ruralParts>budget.ruralParts then warn("Vale excedeu o orçamento de peças rurais:",ruralParts) end
-	local plants=Flora.plan(Vale.seed,budget)
+	local plants=Flora.plan(seed,budget)
 	local groups: {[string]:Folder}={}
 	local plantParts=0
 	for _, plant in ipairs(plants) do

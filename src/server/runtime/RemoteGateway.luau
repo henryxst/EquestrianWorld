@@ -37,7 +37,7 @@ local SAFE: { [string]: boolean? } = {
 
 local PILOT = {feed_stock=true,avatar=true,decorate=true,remove_decor=true,purchase_prospect=true}
 local CAPTURE = {observe=true,approach=true,cancel_encounter=true,capture_step=true,capture_finish=true}
-local UNIVERSE = {travel_request=true,plot_buy=true,plot_expand=true,plot_select=true,plot_access=true,
+local UNIVERSE = {staff_hire=true,staff_dismiss=true,staff_shift=true,staff_task=true,travel_request=true,plot_buy=true,plot_expand=true,plot_select=true,plot_access=true,
 	estate_place=true,estate_move=true,estate_remove=true}
 local function supports(action: string, pilot: boolean?, captureQA: boolean?, universe: boolean?): boolean
 	return ECONOMIC[action] == true or INTERACTION[action] == true or (universe==true and UNIVERSE[action]==true)
@@ -97,7 +97,7 @@ local function new<Q>(ports: Ports<Q>, config: Rule?)
 		end
 		local action = assert(request.intent)
 		if not supports(action.kind,ports.pilot,ports.captureQA,ports.universe) then return reply(request.id, false, "unavailable") end
-		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect" or action.kind=="plot_buy" or action.kind=="plot_expand" or action.kind=="estate_place"
+		local economic = ECONOMIC[action.kind] == true or action.kind=="decorate" or action.kind=="purchase_prospect" or action.kind=="staff_hire" or action.kind=="plot_buy" or action.kind=="plot_expand" or action.kind=="estate_place"
 		if not take(owner, if economic then "economic" else "interaction", if economic then rules.economic else rules.interaction) then
 			return reply(request.id, false, "rate_limited")
 		end

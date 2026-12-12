@@ -14,7 +14,7 @@ local function build(map: Catalog.Map): Folder
 		root:SetAttribute("RegionId",map.region)
 		return root
 	end
-	local root=Instance.new("Folder")
+	local root=if map.id=="WORLD_WILD" then Vale.build(true) else Instance.new("Folder")
 	root.Name="ValeDosMarchadores"
 	root:SetAttribute("WorldId",map.id)
 	root:SetAttribute("Ready",false)
@@ -38,13 +38,14 @@ local function build(map: Catalog.Map): Folder
 				crown.Shape=Enum.PartType.Ball
 			end
 		end
-	else
+	elseif map.id~="WORLD_WILD" then
 		Pieces.box(root,"Plataforma de revisão",0,17.5,0,40,1,40,Pieces.wood,Enum.Material.WoodPlanks)
 		Pieces.sign(root,Vector3.new(0,22,-8),map.name.." · em desenvolvimento")
 	end
 	local spawn=Instance.new("SpawnLocation")
 	spawn.Name,spawn.Anchored,spawn.Neutral,spawn.Transparency,spawn.Duration="Ponto de chegada",true,true,1,0
-	spawn.Size,spawn.Position,spawn.Parent=Vector3.new(8,0.5,8),Vector3.new(map.arrival.x,18.65,map.arrival.z),root
+	local arrival=if map.id=="WORLD_WILD" then Vector3.new(-94,18.65,18) else Vector3.new(map.arrival.x,18.65,map.arrival.z)
+	spawn.Size,spawn.Position,spawn.Parent=Vector3.new(8,0.5,8),arrival,root
 	root:SetAttribute("Ready",true)
 	return root
 end
