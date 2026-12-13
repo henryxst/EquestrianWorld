@@ -33,6 +33,7 @@ export type State = {
 local MESSAGES: { [string]: string } = {
 	load_failed = "Não foi possível carregar esta área.", timeout = "O servidor demorou a responder.",
 	invalid_data = "Os dados recebidos não puderam ser exibidos.", stale = "Há uma versão mais recente. Atualize os dados.",
+	server_start_failed = "O servidor do jogo falhou ao iniciar. Consulte o Output do servidor.",
 	disconnected = "Conexão indisponível. Tente novamente.", unavailable = "Ação indisponível nesta sessão.",
 	insufficient_funds = "Saldo insuficiente.", listing_changed = "O anúncio mudou. Confira os dados atualizados.",
 	not_owner = "Você não tem permissão para usar este cavalo.", blocked = "O servidor recusou a ação.",

@@ -29,6 +29,7 @@ export type Event = {
 	read canEnter: boolean, read canWithdraw: boolean, read results: { Field }?,
 }
 type Options = {
+	read diagnose: ((string, unknown) -> ())?,
 	read localHorseMarket: boolean?,
 	read careerRead: ((number) -> Dataset)?,
 	read staffRead: ((number, Model.Route)->Dataset)?,
@@ -504,6 +505,7 @@ end
 local function new(options: Options?)
 	local config: Options = options or {}
 	local revision = 0
+	local reported: { [string]: boolean } = {}
 	local function dataset(actor: OwnerView, request: Model.Query): Dataset
 		local owner, screen = actor.userId, request.route
 		local horse = getHorse(owner, request.subject or request.active)
@@ -573,7 +575,15 @@ local function new(options: Options?)
 				end
 				return result
 			end)
-			if not ok then return nil, "load_failed" end
+			if not ok then
+				local valid, query = pcall(Model.query, request)
+				local route = if valid then query.route else "invalid"
+				if config.diagnose and not reported[route] then
+					reported[route] = true
+					config.diagnose("interface/" .. route, result)
+				end
+				return nil, "load_failed"
+			end
 			return result, nil
 		end,
 	})

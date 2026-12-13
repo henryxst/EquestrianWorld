@@ -1,5 +1,6 @@
 --!strict
 
+local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local Registry = require(script.Parent.Parent.horses.HorseRegistryService)
 local Inventory = require(script.Parent.Parent.inventory.InventoryService)
@@ -105,6 +106,10 @@ local function makeDriver(pilot: PilotService.Pilot?, universe: Universe.Univers
 	}, wild, competitions
 end
 
+local function diagnose(stage: string, detail: unknown)
+	warn(string.format("[Equestrian] %s: %s", stage, tostring(detail)))
+end
+
 local function new(storage: WorldSession.Storage, persistent: boolean, log: (string, string) -> (), pilot: PilotService.Pilot?, universe: Universe.Universe?, flags: FeatureFlags)
 	local staff=if universe then Staff.new(function(owner,id)
 		return universe.world.id=="WORLD_HOME" and universe.travel.pending(owner)==nil
@@ -132,6 +137,7 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		sleep = function(seconds: number) task.wait(seconds) end,
 		jitter = function(): number return random:NextNumber() end,
 		log = log,
+		diagnose = if RunService:IsStudio() then diagnose else nil,
 	})
 	local function showStep(): boolean
 		if not flags.localShow then return false end
@@ -213,6 +219,7 @@ local function new(storage: WorldSession.Storage, persistent: boolean, log: (str
 		pilot.sweepWild(keep)
 	end
 	local view = Interface.new({
+		diagnose = if RunService:IsStudio() then diagnose else nil,
 		careerRead = function(owner)
 			local cards: { Model.Card } = {}
 			local progress = career.read(owner)

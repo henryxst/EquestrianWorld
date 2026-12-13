@@ -3,13 +3,14 @@
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").EquestrianShared.world
 local Vale = require(Shared.Vale)
+local VoxelChannels = require(Shared.ValeVoxelChannels)
 local Budget = require(Shared.ValeBudget)
 local Layout = require(Shared.RuralLayout)
 local Flora = require(Shared.ValeFlora)
 local Pieces = require(script.Parent.RuralPieces)
 local Rural = require(script.Parent.RuralBuildings)
 local Foliage = require(script.Parent.FloraRenderer)
-local MATERIALS = {
+local MATERIALS: { [string]: Enum.Material } = {
 	capim=Enum.Material.Grass, terra=Enum.Material.Ground, terra_seca=Enum.Material.Sandstone,
 	folhas=Enum.Material.LeafyGrass, lama=Enum.Material.Mud, areia=Enum.Material.Sand, rocha=Enum.Material.Rock,
 }
@@ -37,24 +38,12 @@ local function terrain(seed:number)
 	end
 	for _, region in ipairs(regions) do
 		local lower = region.CFrame.Position-region.Size/2
-		local materials, occupancies, liquids = {}, {}, {}
-		for i=1,8 do
-			materials[i],occupancies[i],liquids[i]={},{},{}
-			for j=1,height/cell do materials[i][j],occupancies[i][j],liquids[i][j]={},{},{} end
-			for k=1,8 do
-				local c = Vale.sample(seed,lower.X+i*cell-2,lower.Z+k*cell-2)
-				for j=1,height/cell do
-					local base = (j-1)*cell
-					local ground = math.clamp((c.height-base)/cell,0,1)
-					local waterline = c.water
-					local wet = waterline and math.clamp((waterline-base)/cell,0,1) or 0
-					local groundMaterial=if not c.water and c.height-base>9 then Enum.Material.Ground else MATERIALS[c.material]
-				materials[i][j][k]=if ground>0 then groundMaterial elseif wet>0 then Enum.Material.Water else Enum.Material.Air
-					occupancies[i][j][k] = if ground > 0 then ground else wet
-				end
-			end
-		end
-		t:WriteVoxelChannels(region,cell,{SolidMaterial=materials,SolidOccupancy=occupancies,LiquidOccupancy=liquids})
+		local channels = VoxelChannels.build(8, height/cell, 8, cell, Enum.Material.Ground, Enum.Material.Air, function(i: number, k: number): VoxelChannels.Sample<Enum.Material>
+			local sample = Vale.sample(seed,lower.X+i*cell-2,lower.Z+k*cell-2)
+			return { height = sample.height, water = sample.water, material = assert(MATERIALS[sample.material], "material do Vale inválido") }
+		end)
+		t:WriteVoxelChannels(region,cell,{SolidMaterial=channels.SolidMaterial,
+			SolidOccupancy=channels.SolidOccupancy,LiquidOccupancy=channels.LiquidOccupancy})
 	end
 end
 

@@ -40,7 +40,7 @@ local function new(): (Controller.Adapter, (()->()) -> (), () -> (), ((Model.Rou
 			if type(raw) ~= "table" then return end
 			local envelope = raw :: { [string]: unknown }
 			if envelope.protocol ~= 1 then return end
-			if envelope.kind == "profile" and envelope.state == "ready" and refresh then refresh() end
+			if envelope.kind == "profile" and (envelope.state == "ready" or envelope.state == "failed") and refresh then refresh() end
 			if envelope.kind=="routine" and type(envelope.text)=="string" and #envelope.text<=170 then
 				Players.LocalPlayer:SetAttribute("ValeRoutineNotice",envelope.text)
 			end
@@ -57,11 +57,16 @@ local function new(): (Controller.Adapter, (()->()) -> (), () -> (), ((Model.Rou
 		local cancelled = false
 		-- Replication may finish after the local bootstrap.
 		task.spawn(function()
-			for _ = 1, 8 do
+			local deadline = os.clock() + 30
+			repeat
 				if cancelled or destroyed then return end
 				if connect() then break end
+				if ReplicatedStorage:GetAttribute("EquestrianBootState") == "failed" then
+					callback(nil, "server_start_failed")
+					return
+				end
 				task.wait(0.25)
-			end
+			until os.clock() >= deadline
 			if cancelled or destroyed then return end
 			local event = events
 			if not event then callback(nil, "disconnected"); return end

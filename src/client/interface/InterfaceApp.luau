@@ -241,17 +241,21 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		Components.label(intro,if map then map.name else "Caderno do haras",if compact then 20 else 25,Theme.cream,Theme.display)
 		if world then intro.BackgroundTransparency=0.06 end
 		Components.label(intro, "Consulte o plantel, prepare o manejo e acompanhe a vida no haras.", 15, Theme.onDark)
-		Components.label(intro, if state.mode == "demo" then "Modo demonstração · os dados são exemplos."
-			else "Sessão conectada", 14, Theme.cream, Theme.strong)
+		local canPlay = state.mode == "demo" or (state.data ~= nil and state.status ~= "error"
+			and state.status ~= "loading" and state.status ~= "stale")
+		if state.mode == "demo" or canPlay then
+			Components.label(intro, if state.mode == "demo" then "Modo demonstração · os dados são exemplos."
+				else "Sessão conectada", 14, Theme.cream, Theme.strong)
+		end
 		if state.status == "loading" then
 			Components.label(intro, "Carregando…", 15, Theme.cream)
 		elseif state.status == "error" or state.status == "stale" then
 			Components.label(intro, state.error or "Conexão indisponível.", 15, Theme.cream)
 			Components.button(intro, "Reconectar", "Tentar novamente", controller.refresh, "secondary")
 		end
-		Components.button(intro, "Jogar", "Jogar", function() controller.start(false) end, "active")
-		Components.button(intro, "Continuar", "Continuar", if state.started then function() controller.start(true) end else nil, "secondary")
-		if world then
+		Components.button(intro, "Jogar", "Jogar", if canPlay then function() controller.start(false) end else nil, "active")
+		Components.button(intro, "Continuar", "Continuar", if canPlay and state.started then function() controller.start(true) end else nil, "secondary")
+		if world and canPlay then
 			Components.button(intro,"Avatar","Meu personagem",function()
 				controller.start(false)
 				Players.LocalPlayer:SetAttribute("ValeCharacterPanel",true)

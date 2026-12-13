@@ -1,8 +1,20 @@
 --!strict
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ProjectInfo = require(ReplicatedStorage.EquestrianShared.ProjectInfo)
-local Lifecycle = require(script.Parent.runtime.PlayerLifecycle)
+ReplicatedStorage:SetAttribute("EquestrianBootState", "starting")
 
-Lifecycle.start()
-print(string.format("[%s] Servidor iniciado.", ProjectInfo.Name))
+local ok, failure = xpcall(function()
+	local Lifecycle = require(script.Parent.runtime.PlayerLifecycle)
+	Lifecycle.start()
+	return ""
+end, function(problem)
+	return debug.traceback(tostring(problem), 2)
+end)
+
+if not ok then
+	ReplicatedStorage:SetAttribute("EquestrianBootState", "failed")
+	error("[Equestrian] Falha na inicialização do servidor:\n" .. tostring(failure), 0)
+end
+
+ReplicatedStorage:SetAttribute("EquestrianBootState", "ready")
+print("[Equestrian] Inicialização do servidor concluída.")
