@@ -296,4 +296,39 @@ test("água usa ocupação líquida acima do leito, sem material sólido de águ
 	assert(result.LiquidOccupancy[1][4][1] == 0)
 end)
 
+-- Luau CLI uses a native vector here. Roblox returns a Vector3 for size metadata.
+local function readVoxelChannelsMock(solid: number, liquid: number)
+	return {
+		Size = vector.create(1, 1, 2),
+		SolidOccupancy = {{{0, solid}}},
+		LiquidOccupancy = {{{0, liquid}}},
+	}
+end
+
+test("pré-inspeção do terreno lê apenas os canais e ignora o vetor de metadados", function()
+	local response = readVoxelChannelsMock(0, 0)
+	local legacyOk = pcall(function()
+		for _, channel in pairs(response :: { [string]: any }) do
+			for _, _value in ipairs(channel :: { unknown }) do end
+		end
+	end)
+	assert(not legacyOk, "o retorno misto deve reproduzir a falha do iterador anterior")
+	Voxels.assertUnoccupied(response, 1, 1, 2)
+end)
+
+test("pré-inspeção protege terreno sólido e água preexistentes", function()
+	for _, response in ipairs({readVoxelChannelsMock(0.2, 0), readVoxelChannelsMock(0, 0.2)}) do
+		local ok, problem = pcall(Voxels.assertUnoccupied, response, 1, 1, 2)
+		assert(not ok and string.find(tostring(problem), "Terreno preexistente", 1, true))
+	end
+end)
+
+test("pré-inspeção rejeita canal ausente ou truncado antes da escrita", function()
+	local truncated = readVoxelChannelsMock(0, 0)
+	table.remove(truncated.LiquidOccupancy[1][1])
+	local ok, detail = pcall(Voxels.assertUnoccupied, truncated, 1, 1, 2)
+	assert(not ok and string.find(tostring(detail), "LiquidOccupancy", 1, true))
+	assert(not pcall(Voxels.assertUnoccupied, {SolidOccupancy = {{{0, 0}}}}, 1, 1, 2))
+end)
+
 print(tostring(count).." testes de evolução visual do Vale aprovados")

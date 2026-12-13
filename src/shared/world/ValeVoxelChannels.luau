@@ -27,4 +27,30 @@ local function build<T>(width: number, height: number, depth: number, cell: numb
 	return { SolidMaterial = materials, SolidOccupancy = solids, LiquidOccupancy = liquids }
 end
 
-return table.freeze({ build = build })
+local function assertEmptyChannel(raw: unknown, name: string, width: number, height: number, depth: number)
+	assert(type(raw) == "table" and #raw == width, "Canal de ocupação inválido: " .. name)
+	local columns = raw :: { unknown }
+	local invalidOccupancy = "Ocupação de voxel inválida: " .. name
+	for x = 1, width do
+		local column = columns[x]
+		assert(type(column) == "table" and #column == height, "Coluna de voxels inválida: " .. name)
+		for y = 1, height do
+			local layer = (column :: { unknown })[y]
+			assert(type(layer) == "table" and #layer == depth, "Camada de voxels inválida: " .. name)
+			for z = 1, depth do
+				local occupancy = (layer :: { unknown })[z]
+				assert(type(occupancy) == "number" and occupancy >= 0 and occupancy <= 1, invalidOccupancy)
+				assert(occupancy == 0, "Terreno preexistente no espaço reservado. Nenhum voxel foi escrito.")
+			end
+		end
+	end
+end
+
+local function assertUnoccupied(raw: unknown, width: number, height: number, depth: number)
+	assert(type(raw) == "table", "Resposta inválida de ReadVoxelChannels.")
+	local channels = raw :: { [string]: unknown }
+	assertEmptyChannel(channels.SolidOccupancy, "SolidOccupancy", width, height, depth)
+	assertEmptyChannel(channels.LiquidOccupancy, "LiquidOccupancy", width, height, depth)
+end
+
+return table.freeze({ build = build, assertUnoccupied = assertUnoccupied })

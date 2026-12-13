@@ -24,15 +24,7 @@ local function terrain(seed:number)
 		for z=-half,half-1,32 do
 			local region = Region3.new(Vector3.new(x,0,z),Vector3.new(x+32,height,z+32))
 			local channels=t:ReadVoxelChannels(region,cell,{"SolidOccupancy","LiquidOccupancy"})
-			for _, channel in pairs(channels) do
-				for _, column in ipairs(channel) do
-					for _, layer in ipairs(column) do
-						for _, used in ipairs(layer) do
-							assert(used<=0,"Terreno preexistente no espaço reservado. Nenhum voxel foi escrito.")
-						end
-					end
-				end
-			end
+			VoxelChannels.assertUnoccupied(channels, 8, height/cell, 8)
 			table.insert(regions,region)
 		end
 	end
