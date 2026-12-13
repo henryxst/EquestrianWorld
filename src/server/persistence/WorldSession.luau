@@ -15,6 +15,7 @@ export type Config = {
 	read key: string, read session: string, read server: string, read leaseSeconds: number, read autosaveSeconds: number,
 	read attempts: number, read claim: ((unknown?,number)->boolean)?, read now: () -> number, read jitter: () -> number, read sleep: (number) -> (),
 	read log: (string, string) -> (),
+	read diagnose: ((string, unknown) -> ())?,
 }
 type Outcome = { ok: boolean, code: string, revision: number?, pending: boolean? }
 
@@ -103,9 +104,10 @@ local function new(storage: Storage, driver: Driver, config: Config)
 			return false
 		end
 		fence, revision, expiresAt = loaded.fence, loaded.revision, lease.expiresAt
-		local restored = pcall(driver.restore, loaded.systems, loaded.profiles)
+		local restored, detail = pcall(driver.restore, loaded.systems, loaded.profiles)
 		if not restored then
 			phase = "failed"
+			if config.diagnose then config.diagnose("restore", detail) end
 			config.log("restore_rejected", "validation")
 			return false
 		end
@@ -192,13 +194,14 @@ local function new(storage: Storage, driver: Driver, config: Config)
 		local stamp = now()
 		local existing = profiles[key]
 		running = true
-		local ok = pcall(function()
+		local ok, detail = pcall(function()
 			if not existing then driver.grant(owner) end
 			driver.recover(owner)
 		end)
 		running = false
 		if not ok then
 			players[owner], phase = "failed", "failed"
+			if config.diagnose then config.diagnose("profile", detail) end
 			config.log("profile_rejected", "driver")
 			return false
 		end

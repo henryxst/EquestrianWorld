@@ -18,11 +18,11 @@ local Living=require(script.Parent.Parent.living.LivingSceneService)
 local Scene = require(script.Parent.Parent.universe.PlaceSceneService)
 local Gateway = require(script.Parent.RemoteGateway)
 local Container = require(script.Parent.ServiceContainer)
-local DataStore = require(script.Parent.Parent.persistence.DataStoreAdapter)
 local Vale = require(script.Parent.Parent.world.ValeService)
 local PilotService = require(script.Parent.Parent.world.PilotService)
 local Input = require(script.Parent.Parent.world.PilotInput)
 local Memory = require(script.Parent.Parent.persistence.MemoryStorage)
+local Session = require(script.Parent.Parent.persistence.WorldSession)
 
 local function log(event: string, reason: string)
 	print(string.format("[Equestrian] event=%s outcome=%s", event, reason))
@@ -47,8 +47,13 @@ local function start()
 		or (game.PrivateServerId~="" and game.PrivateServerOwnerId==0))),"multi-place de teste exige place autorizado e servidor reservado")
 	local places: {[string]:number}=if durable then Transfer.configuration(assert(context)) else {}
 	local persistent=legacyTest or durable
-	local storage=if durable then DataStore.new("Equestrian_Test_"..game.GameId,"stage18_universe")
-		elseif legacyTest then DataStore.new("Equestrian_Test_"..game.PlaceId,"stage13") else Memory.new()
+	local function makeStorage(): Session.Storage
+		if not persistent then return Memory.new() end
+		local DataStore = require(script.Parent.Parent.persistence.DataStoreAdapter)
+		return if durable then DataStore.new("Equestrian_Test_"..game.GameId,"stage18_universe")
+			else DataStore.new("Equestrian_Test_"..game.PlaceId,"stage13")
+	end
+	local storage = makeStorage()
 	local folder = Instance.new("Folder")
 	folder.Name = "EquestrianTransport"
 	local function event(name: string): RemoteEvent

@@ -53,3 +53,9 @@ O ambiente remoto executou Luau, validou estaticamente as APIs Roblox e repetiu 
 Branch `dev/fase20-equestrian-career-economy` sobre o PR #20. Consulte o [relatório da Fase 20](docs/fase20-equestrian-career.md) para os quatro Places, a planta, comandos e roteiro de validação. A janela local de inscrição abre no começo da sessão. Dois clientes e proximidade ao balcão fazem parte do teste.
 
 Carreira vai no mesmo snapshot do perfil. Adicionar evidência de progresso exige um identificador confirmado pelo domínio. O mercado em memória reutiliza o serviço existente. Mantenha publicação, modalidades biomecânicas e operações distribuídas sob os [sinalizadores](docs/feature-flags.md).
+
+## Hotfix P0 · Primeiro teste no Studio
+
+A V2 usa o projeto `WORLD_HOME`. O hotfix corrige as matrizes enviadas ao terreno antes de o bootstrap publicar os remotes e registra as falhas originais no Output do servidor. O ensaio físico da V2 e a confirmação da procedência do componente externo dependem do reteste. [Diagnóstico e roteiro](docs/hotfix-p0-studio.md)
+
+A pilha física posterior confirmou uma falha anterior à escrita em `ReadVoxelChannels`. A revisão 23.1 mantém o nome da V2 e corrige a leitura dos canais. Confira o SHA do artefato ao retestar. [Diagnóstico de 23.1](docs/hotfix-p0-studio-23-1.md)

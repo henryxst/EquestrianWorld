@@ -43,3 +43,7 @@
 - Cotação autoritativa e confirmação do valor exibido evitam aplicar uma avaliação atualizada sem consentimento. O valor vindo da interface funciona como precondição.
 - O catálogo esportivo oferece classificação, elegibilidade e histórico em lógica pura. A mostra local reusa esses serviços com taxa zero e requer evidência física para qualquer ampliação.
 - A planta dos centros usa o módulo carregado pelo gerador. O exportador permite achar conflitos de espaço antes de abrir os Places no Studio.
+
+## Fase 23.1 · Contrato da leitura de terreno
+
+O Output do Studio registrou `ipairs` recebendo um `Vector3` no loop sobre o retorno de `ReadVoxelChannels`. A escrita de voxels já tinha testes. A leitura preventiva antes da escrita era executada só pelo adaptador da engine e ficou fora deles. O consumidor agora extrai apenas `SolidOccupancy` e `LiquidOccupancy` e verifica o tamanho das matrizes a partir da região solicitada. A regressão Luau usa um vetor nativo como metadado, reproduz a falha do loop antigo e verifica que sólidos, água e respostas incompletas mantêm a proteção contra sobrescrita. O nome da chave do vetor na sessão original ainda depende de uma captura do retorno real. [Relatório da Fase 23.1](docs/hotfix-p0-studio-23-1.md)

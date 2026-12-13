@@ -1,5 +1,6 @@
 --!strict
 
+assert(game:GetService("RunService"):IsServer(), "adaptador DataStore exclusivo do servidor")
 local DataStoreService = game:GetService("DataStoreService")
 
 local function new(storeName: string, scope: string)

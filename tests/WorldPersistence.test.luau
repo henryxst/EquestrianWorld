@@ -496,4 +496,30 @@ check("estado indisponível do perfil é sinalizado sem consultar projeções", 
 	assert(not rejected.ok and rejected.code == "profile_locked")
 end)
 
+check("Haras, Território e Mapa aguardam admissão em memória antes da projeção", function()
+	local t = board()
+	local s = fixture(t, "hotfix")
+	local gate = Gateway.new({
+		unpack = Protocol.unpack, available = s.api.available,
+		unavailable = function() return "profile_loading" end,
+		now = function() return t.clock.now end, log = function() end, run = s.api.run,
+		read = function(owner, query)
+			return { route = query.route, balance = s.work(owner) }, nil
+		end,
+		apply = function() error("consulta não deve mutar o perfil") end,
+	})
+	for _, route in ipairs({"property", "territory", "worldmap"}) do
+		local result = assert(gate.handle(1, wire("read", { route = route })))
+		assert(not result.ok and result.code == "profile_loading")
+	end
+	assert(t.storage.calls() == 0)
+	assert(s.api.start() and s.api.enter(1))
+	for _, route in ipairs({"property", "territory", "worldmap"}) do
+		local result = assert(gate.handle(1, wire("read", { route = route })))
+		local payload = result.payload :: { route: string, balance: number }
+		assert(result.ok and payload.route == route and payload.balance == 20)
+	end
+	assert(s.grants() == 1)
+end)
+
 print(passed .. " testes de persistência e segurança aprovados")

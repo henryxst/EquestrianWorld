@@ -1,6 +1,7 @@
 --!strict
 
 local Vale=require("../src/shared/world/Vale")
+local Voxels=require("../src/shared/world/ValeVoxelChannels")
 local Budget=require("../src/shared/world/ValeBudget")
 local Flora=require("../src/shared/world/ValeFlora")
 local Layout=require("../src/shared/world/RuralLayout")
@@ -269,6 +270,65 @@ test("o aprimoramento visual não abre rotas econômicas ou captura",function()
 	for _, action in ipairs({"capture_finish","trade_player","award_competition","set_weather","set_quality"}) do
 		assert(not Gateway.supports(action,true,false),action)
 	end
+end)
+
+test("terreno preenche os três canais XYZ, mesmo sem água", function()
+	local result = Voxels.build(8, 21, 8, 4, "deep", "air", function()
+		return { height = 18, water = nil, material = "grass" }
+	end)
+	for x = 1, 8 do
+		assert(#result.SolidMaterial[x] == 21 and #result.SolidOccupancy[x] == 21 and #result.LiquidOccupancy[x] == 21)
+		for y = 1, 21 do
+			assert(#result.SolidMaterial[x][y] == 8 and #result.SolidOccupancy[x][y] == 8 and #result.LiquidOccupancy[x][y] == 8)
+			for z = 1, 8 do assert(result.LiquidOccupancy[x][y][z] == 0) end
+		end
+	end
+	assert(result.SolidMaterial[1][1][1] == "deep" and result.SolidMaterial[1][21][1] == "air")
+end)
+
+test("água usa ocupação líquida acima do leito, sem material sólido de água", function()
+	local result = Voxels.build(1, 4, 1, 4, "deep", "air", function()
+		return { height = 5, water = 10, material = "sand" }
+	end)
+	assert(result.SolidOccupancy[1][1][1] == 1 and result.LiquidOccupancy[1][1][1] == 0)
+	assert(result.SolidOccupancy[1][2][1] == 0.25 and result.LiquidOccupancy[1][2][1] == 0.75)
+	assert(result.SolidMaterial[1][3][1] == "air" and result.LiquidOccupancy[1][3][1] == 0.5)
+	assert(result.LiquidOccupancy[1][4][1] == 0)
+end)
+
+-- Luau CLI uses a native vector here. Roblox returns a Vector3 for size metadata.
+local function readVoxelChannelsMock(solid: number, liquid: number)
+	return {
+		Size = vector.create(1, 1, 2),
+		SolidOccupancy = {{{0, solid}}},
+		LiquidOccupancy = {{{0, liquid}}},
+	}
+end
+
+test("pré-inspeção do terreno lê apenas os canais e ignora o vetor de metadados", function()
+	local response = readVoxelChannelsMock(0, 0)
+	local legacyOk = pcall(function()
+		for _, channel in pairs(response :: { [string]: any }) do
+			for _, _value in ipairs(channel :: { unknown }) do end
+		end
+	end)
+	assert(not legacyOk, "o retorno misto deve reproduzir a falha do iterador anterior")
+	Voxels.assertUnoccupied(response, 1, 1, 2)
+end)
+
+test("pré-inspeção protege terreno sólido e água preexistentes", function()
+	for _, response in ipairs({readVoxelChannelsMock(0.2, 0), readVoxelChannelsMock(0, 0.2)}) do
+		local ok, problem = pcall(Voxels.assertUnoccupied, response, 1, 1, 2)
+		assert(not ok and string.find(tostring(problem), "Terreno preexistente", 1, true))
+	end
+end)
+
+test("pré-inspeção rejeita canal ausente ou truncado antes da escrita", function()
+	local truncated = readVoxelChannelsMock(0, 0)
+	table.remove(truncated.LiquidOccupancy[1][1])
+	local ok, detail = pcall(Voxels.assertUnoccupied, truncated, 1, 1, 2)
+	assert(not ok and string.find(tostring(detail), "LiquidOccupancy", 1, true))
+	assert(not pcall(Voxels.assertUnoccupied, {SolidOccupancy = {{{0, 0}}}}, 1, 1, 2))
 end)
 
 print(tostring(count).." testes de evolução visual do Vale aprovados")
