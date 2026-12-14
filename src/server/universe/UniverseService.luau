@@ -20,6 +20,8 @@ local function action(kind:Model.ActionKind,target:string,label:string,reference
 	return {kind=kind,target=target,label=label,reference=reference,confirmation=confirmation,blocked="Aguarda autorização."}
 end
 
+local Vale = require(Shared.world.Vale)
+
 local function new(world: World.Map,root: Folder, places:{[string]:number}, durable: boolean, playerFor:(number)->Player?,
 	navigate:(Player,Model.Route,string?)->(),ready:(number)->boolean,ownerOf:(Player)->number?)
 	local territory=Estate.new({balance=Economy.balance,debit=function(owner,id,amount) Economy.debit(owner,id,"improvement",amount) end})
@@ -32,13 +34,14 @@ local function new(world: World.Map,root: Folder, places:{[string]:number}, dura
 		end})
 	local scene=if world.id=="WORLD_HOME" then Scene.new(root,territory,ownerOf) else nil
 
-	local position=Vector3.new(world.exit.x,19,world.exit.z)
+	local ground = if world.id=="WORLD_WILD" then Vale.sample(world.seed,world.exit.x,world.exit.z).height else 18
+	local position=Vector3.new(world.exit.x,ground+1,world.exit.z)
 	local station=Pieces.part(root,"Embarque",Vector3.new(2,3,.55),CFrame.new(position),Pieces.wood,Enum.Material.Wood,false)
 	Pieces.sign(root,position+Vector3.new(0,2,0),"Transporte regional")
-	Pieces.box(root,"Estrutura do reboque",position.X+8,19,position.Z,4,2,8,Pieces.wood,Enum.Material.WoodPlanks)
+	Pieces.box(root,"Estrutura do reboque",position.X+8,position.Y,position.Z,4,2,8,Pieces.wood,Enum.Material.WoodPlanks)
 	for _, offset in ipairs({-2.4,2.4}) do
 		for _, side in ipairs({-1,1}) do
-			local wheel=Pieces.part(root,"Roda",Vector3.new(.5,1.6,1.6),CFrame.new(position.X+8+side*2.1,18.65,position.Z+offset),
+			local wheel=Pieces.part(root,"Roda",Vector3.new(.5,1.6,1.6),CFrame.new(position.X+8+side*2.1,position.Y-0.35,position.Z+offset),
 				Color3.fromRGB(56,51,43),Enum.Material.SmoothPlastic,false)
 			wheel.Shape=Enum.PartType.Cylinder
 		end
@@ -86,9 +89,9 @@ local function new(world: World.Map,root: Folder, places:{[string]:number}, dura
 	local function read(owner:number,query:Model.Query):Model.Dataset
 		local cards: {Model.Card}={}
 		if query.route=="worldmap" then
-			for _, map in ipairs(World.maps) do
-				local state=if map.id==world.id then "Local atual" elseif map.id=="WORLD_WILD" then "Reserva disponível em Play local · captura fechada" elseif not map.ready then "Em desenvolvimento"
-					elseif not durable or not places[map.id] then "Viagem não configurada" else "Embarque na estação"
+			for _, map in ipairs(World.destinations) do
+				local state=if map.id==world.id then "Local atual" elseif not durable or not places[map.id] then "Viagem indisponível nesta sessão"
+					else "Embarque na estação"
 				local commands: {Model.Action}={}
 				if durable and World.canTravel(world.id,map.id,map.region,places) then
 					table.insert(commands,action("travel_request",map.id,"Viajar sem cavalo",nil,"Preparar transferência para "..map.name.."?"))
@@ -137,7 +140,8 @@ local function new(world: World.Map,root: Folder, places:{[string]:number}, dura
 				elseif scene and canEdit then
 					table.insert(commands,action("plot_select",plot.id,"Abrir modo de construção",nil,nil))
 				end
-				table.insert(cards,{id=plot.id,title=plot.name,subtitle=if mine then "Minha propriedade" elseif estate then "Ocupado" else "À venda",
+				table.insert(cards,{id=plot.id,title=plot.name,link=if mine then ("property" :: Model.Route) else nil,
+					subtitle=if mine then "Minha propriedade" elseif estate then "Ocupado" else "À venda",
 					fields={field("Região","Vale Central"),field("Área territorial",math.floor(Plan.area(plot)).." studs²"),
 						field("Área edificável",math.floor(Plan.buildableArea(plot)).." studs²"),field("Posição",string.format("X %d · Z %d",plot.x,plot.z)),field("Terreno",plot.terrain),
 						field("Água",plot.water),field("Preço",Model.currency(plot.price)),field("Obras",if estate then #estate.pieces else 0)},

@@ -32,7 +32,7 @@ type Plain = { [string]: unknown }
 
 local ROUTES: { [Route]: string } = {
 	career = "Carreira equestre", staff="Funcionários", agenda="Agenda do haras", activity_log="Diário de atividades", worldmap="Mapa do universo", territory="Território", welcome = "Início", hud = "Visão geral", horses = "Cavalos", horse = "Ficha do cavalo", care = "Saúde e cuidados",
-	inventory = "Inventário", gear = "Equipamentos", market = "Mercado", trade = "Comércio", genetics = "Genética e pedigree",
+	inventory = "Mochila", gear = "Equipamentos", market = "Mercado", trade = "Comércio", genetics = "Genética e pedigree",
 	breeding = "Reprodução", training = "Treinamento", property = "Haras", exploration = "Exploração",
 	competitions = "Competições", mount = "Montaria", settings = "Configurações", help = "Ajuda", credits = "Créditos",
 }

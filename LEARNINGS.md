@@ -47,3 +47,7 @@
 ## Fase 23.1 · Contrato da leitura de terreno
 
 O Output do Studio registrou `ipairs` recebendo um `Vector3` no loop sobre o retorno de `ReadVoxelChannels`. A escrita de voxels já tinha testes. A leitura preventiva antes da escrita era executada só pelo adaptador da engine e ficou fora deles. O consumidor agora extrai apenas `SolidOccupancy` e `LiquidOccupancy` e verifica o tamanho das matrizes a partir da região solicitada. A regressão Luau usa um vetor nativo como metadado, reproduz a falha do loop antigo e verifica que sólidos, água e respostas incompletas mantêm a proteção contra sobrescrita. O nome da chave do vetor na sessão original ainda depende de uma captura do retorno real. [Relatório da Fase 23.1](docs/hotfix-p0-studio-23-1.md)
+
+## Cinco destinos e interface
+
+A rede visível usa a mesma lista autorizada que o catálogo e a configuração do servidor. Assim, builds experimentais continuam abrindo localmente sem virar destinos de viagem. A regressão de bilhetes percorre os cinco Places lógicos, restaura a localização do cavalo e confirma qual destino pode adquirir a autoridade de gravação. O ensaio não mede a execução de TeleportService.

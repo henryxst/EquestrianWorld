@@ -15,6 +15,11 @@ local function engineQuality(): number
 	return if ok then result else 0
 end
 
+local function preference(player: Player, name: string, low: number, high: number, default: number): number
+	local value = player:GetAttribute(name)
+	return if type(value)=="number" and value==value then math.clamp(value,low,high) else default
+end
+
 local function start(root: Instance)
 	local saved={time=Lighting.ClockTime,brightness=Lighting.Brightness,outdoor=Lighting.OutdoorAmbient}
 	local air=Instance.new("Atmosphere")
@@ -83,13 +88,16 @@ local function start(root: Instance)
 			end
 			local look=Looks.weather(root:GetAttribute("Weather"))
 			local day,twilight=Looks.daylight(Lighting.ClockTime)
-			Lighting.Brightness=Looks.ease(Lighting.Brightness,0.52+day*(look.light-0.52),2.2,dt)
+			local sun=preference(player,"ValeSunStrength",0,1,0.5)
+			local softness=preference(player,"ValeShadowSoftness",0,1,0.5)
+			Lighting.Brightness=Looks.ease(Lighting.Brightness,0.52+day*(look.light-0.52)*(0.55+sun*0.9),2.2,dt)
 			local cool,warm,neutral=Color3.fromRGB(112,134,173),Color3.fromRGB(234,190,151),Color3.fromRGB(166,161,145)
-			Lighting.OutdoorAmbient=Lighting.OutdoorAmbient:Lerp(cool:Lerp(neutral,day):Lerp(warm,twilight*0.25),1-math.exp(-dt*2))
+			Lighting.OutdoorAmbient=Lighting.OutdoorAmbient:Lerp(cool:Lerp(neutral,day):Lerp(warm,twilight*0.25):Lerp(neutral, (softness-0.5)*0.45+0.225),1-math.exp(-dt*2))
 			air.Density=Looks.ease(air.Density,look.density,1.1,dt)
 			air.Haze=Looks.ease(air.Haze,look.haze,1.1,dt)
-			grade.Saturation=Looks.ease(grade.Saturation,look.saturation,1.4,dt)
-			grade.Contrast=Looks.ease(grade.Contrast,look.contrast,1.4,dt)
+			grade.Saturation=Looks.ease(grade.Saturation,look.saturation+preference(player,"ValeSaturation",-0.5,0.5,0),1.4,dt)
+			grade.Contrast=Looks.ease(grade.Contrast,look.contrast+preference(player,"ValeContrast",-0.5,0.5,0),1.4,dt)
+			grade.Brightness=Looks.ease(grade.Brightness,preference(player,"ValeBrightness",-0.5,0.5,0),1.4,dt)
 			grade.TintColor=Color3.fromRGB(226,234,250):Lerp(Color3.fromRGB(255,255,248),day):Lerp(Color3.fromRGB(255,230,209),twilight*0.55)
 			bloom.Enabled,rays.Enabled,clouds.Enabled=quality.bloom,quality.rays,quality.cloud
 			bloom.Size=if quality.key=="ultra" then 27 else 20
@@ -117,7 +125,7 @@ local function start(root: Instance)
 						1-math.clamp((math.min(math.abs(focus.X-Vale.river(focus.Z)),
 							(Vector2.new(focus.X-Vale.lake.x,focus.Z-Vale.lake.z)).Magnitude)-7)/32,0,1)
 					else if outdoors then 0.55 else 0.15
-				if cue then sound.Volume=Looks.ease(sound.Volume,cue.volume*weight,1.8,dt) end
+				if cue then sound.Volume=Looks.ease(sound.Volume,cue.volume*weight*preference(player,"ValeMasterVolume",0,1,1)*preference(player,"ValeEffectsVolume",0,1,0.8),1.8,dt) end
 			end
 			task.wait(0.15)
 		end

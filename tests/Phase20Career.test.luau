@@ -89,7 +89,8 @@ end)
 test("centros independentes preservam gate de viagem", function()
 	for _, name in ipairs({"WORLD_BREEDING","WORLD_TRAINING","WORLD_COMPETITION","WORLD_EXHIBITION"}) do
 		local plan = assert(Specialty.get(name))
-		assert(not assert(Worlds.get(name)).ready and #plan.facilities >= 2)
+		local connected = name=="WORLD_BREEDING" or name=="WORLD_TRAINING"
+		assert(assert(Worlds.get(name)).ready==connected and #plan.facilities >= 2)
 		assert(Model.query({route=plan.route}).route == plan.route)
 		local ground, arena = plan.ground, plan.arena
 		assert(math.abs(plan.x-ground.x) < ground.w / 2 and math.abs(plan.z-9-ground.z) < ground.d / 2)

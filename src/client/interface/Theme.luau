@@ -2,11 +2,11 @@
 
 local color = Color3.fromHex
 return table.freeze({
-	ink = color("23352C"), onSage = color("11190F"), dark = color("344E41"), darker = color("263C33"), sage = color("7D8F69"),
-	wood = color("5C4033"), terracotta = color("D4A373"), cream = color("FAEDCD"),
-	paper = color("FFF9ED"), canvas = color("F6F0E3"), panel = color("EEE5D1"),
-	line = color("CFC4AC"), subtle = color("516052"), onDark = color("FBF4E3"),
-	warning = color("693D22"), error = color("793928"), muted = color("E4DDCD"),
+	ink = color("272623"), onSage = color("292219"), dark = color("302F2C"), darker = color("222320"), sage = color("C3AA82"),
+	wood = color("51423A"), terracotta = color("B28664"), cream = color("E2D5BC"),
+	paper = color("F7F4EE"), canvas = color("EBE7DE"), panel = color("E1DBCE"),
+	line = color("CBC2B1"), subtle = color("625B50"), onDark = color("FCF8EF"),
+	warning = color("744A30"), error = color("793E34"), muted = color("DCD6CA"),
 	display = Enum.Font.Garamond, body = Enum.Font.Gotham, strong = Enum.Font.GothamBold,
 	size = table.freeze({ title = 34, heading = 23, body = 15, secondary = 13, navigation = 14 }),
 	space = table.freeze({ xs = 6, sm = 10, md = 14, lg = 20, xl = 28 }),

@@ -107,7 +107,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 	local lastHud = ""
 	local lastNotice = ""
 	local modalAction: Model.Action? = nil
-	local activeTile: string? = nil
+	local selectedTiles: { [string]: string } = {}
 	local connections: { RBXScriptConnection } = {}
 	local disposed = false
 
@@ -160,6 +160,7 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		local cue = if data then data.interaction or data.activity else nil
 		if cue then Components.label(hud, cue, 12, Theme.cream) end
 		Components.button(hud, "AbrirMenu", "Caderno do haras", controller.open, "active")
+		Components.button(hud, "Mochila", "Mochila", function() controller.go("inventory") end, "secondary")
 		if workspace:FindFirstChild("ValeDosMarchadores") then
 			Components.button(hud,"Mapa","Mapa e regiões",function() controller.go("worldmap") end,"secondary")
 		end
@@ -233,14 +234,17 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 
 	local function welcome(state: State, compact: boolean)
 		local intro = Components.panel(body, "Apresentação", 14, Theme.dark)
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(Theme.dark, Theme.darker)
+		gradient.Rotation = 28
+		gradient.Parent = intro
 		Components.padding(intro, if compact then 18 else 26)
-		Components.label(intro, "Equestrian World", if compact then 32 else 48, Theme.onDark, Theme.display)
+		Components.label(intro, "Equestrian World", if compact then 40 else 62, Theme.onDark, Theme.display)
 		local world=workspace:FindFirstChild("ValeDosMarchadores")
 		local id=world and world:GetAttribute("WorldId")
 		local map=if type(id)=="string" then World.get(id) else nil
 		Components.label(intro,if map then map.name else "Caderno do haras",if compact then 20 else 25,Theme.cream,Theme.display)
 		if world then intro.BackgroundTransparency=0.06 end
-		Components.label(intro, "Consulte o plantel, prepare o manejo e acompanhe a vida no haras.", 15, Theme.onDark)
 		local canPlay = state.mode == "demo" or (state.data ~= nil and state.status ~= "error"
 			and state.status ~= "loading" and state.status ~= "stale")
 		if state.mode == "demo" or canPlay then
@@ -260,9 +264,12 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 				controller.start(false)
 				Players.LocalPlayer:SetAttribute("ValeCharacterPanel",true)
 			end,"secondary")
-			shortcuts(intro,{"property","worldmap","territory"})
 		end
-		shortcuts(intro, { "settings", "help", "credits" })
+		if canPlay then
+			local access = Components.panel(body, "Acesso direto", 8)
+			shortcuts(access, { "horses", "inventory", "property", "territory", "worldmap" })
+		end
+		shortcuts(body, { "settings", "help", "credits" })
 	end
 
 	local function preferencePage(state: State, size: number)
@@ -286,17 +293,28 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		end
 		local audio = Components.panel(body, "Áudio")
 		showTitle(audio, "Áudio", "As preferências valem nesta sessão. O jogo ainda não carrega música ou efeitos.", 25)
-		local function volume(key: string, title: string, value: number)
-			Components.label(audio, title .. " · " .. Model.attribute(value * 100), size, Theme.ink)
-			local adjust = Components.scroll(audio, "Ajuste_" .. key, true)
+		local function adjustValue(parent: Instance, key: string, title: string, value: number, low: number, high: number)
+			Components.label(parent, string.format("%s   %d", title, math.round(value * 100)), size, Theme.ink)
+			local track = Components.surface(parent, "Faixa_" .. key, Theme.panel, 3)
+			track.Size = UDim2.new(1, 0, 0, 5)
+			local fill = Components.surface(track, "Valor", Theme.terracotta, 3)
+			fill.Size = UDim2.fromScale((value-low)/(high-low), 1)
+			local adjust = Components.scroll(parent, "Ajuste_" .. key, true)
 			adjust.Size = UDim2.new(1, 0, 0, Theme.hit + 6)
 			Components.list(adjust, true, 8)
-			Components.button(adjust, "Diminuir_" .. key, "Diminuir", function() controller.setPreference(key, math.max(0, value - 0.1)) end, "secondary", 102)
-			Components.button(adjust, "Aumentar_" .. key, "Aumentar", function() controller.setPreference(key, math.min(1, value + 0.1)) end, "secondary", 102)
+			Components.button(adjust, "Diminuir_" .. key, "Diminuir", function() controller.setPreference(key, math.max(low, value - 0.1)) end, "secondary", 102)
+			Components.button(adjust, "Aumentar_" .. key, "Aumentar", function() controller.setPreference(key, math.min(high, value + 0.1)) end, "secondary", 102)
 		end
-		volume("volume", "Volume geral", prefs.volume)
-		volume("music", "Música", prefs.music)
-		volume("effects", "Efeitos", prefs.effects)
+		local visual = Components.panel(body, "Imagem")
+		showTitle(visual, "Imagem", "Ajustes aplicados nesta sessão.", 25)
+		adjustValue(visual, "saturation", "Saturação", prefs.saturation, -0.5, 0.5)
+		adjustValue(visual, "contrast", "Contraste", prefs.contrast, -0.5, 0.5)
+		adjustValue(visual, "brightness", "Brilho", prefs.brightness, -0.5, 0.5)
+		adjustValue(visual, "sun", "Intensidade do sol", prefs.sun, 0, 1)
+		adjustValue(visual, "softness", "Suavidade das sombras (luz ambiente)", prefs.softness, 0, 1)
+		adjustValue(audio, "volume", "Volume geral", prefs.volume, 0, 1)
+		adjustValue(audio, "music", "Música", prefs.music, 0, 1)
+		adjustValue(audio, "effects", "Efeitos", prefs.effects, 0, 1)
 		Components.button(body, "MenuInicial", "Menu inicial", function() controller.go("welcome") end, "secondary")
 	end
 
@@ -388,7 +406,9 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		end
 		if row.link then
 			local destination = row.link
-			Components.button(card, "Detalhes_" .. row.id, if destination == "horse" then "Consultar ficha" else Model.routes[destination],
+			Components.button(card, "Detalhes_" .. row.id, if destination == "horse" then "Consultar ficha"
+					elseif destination=="property" and state.query.route=="territory" then "Instalações e melhorias"
+					else Model.routes[destination],
 				function() controller.go(destination, row.linkSubject) end, "secondary")
 		end
 		if state.query.route == "horse" then
@@ -424,25 +444,32 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		end
 	end
 
-	local function inventoryGrid(state: State, columns: number, size: number)
+	local function collectionGrid(state: State, columns: number, size: number, compact: boolean)
 		local data = state.data
 		if not data or #data.cards == 0 then return end
-		local area = Components.surface(body, "Grade")
-		area.Size = UDim2.new(1, 0, 0, 0)
-		area.AutomaticSize = Enum.AutomaticSize.Y
+		local collection = Components.surface(body, "Coleção")
+		collection.Size = UDim2.new(1, 0, 0, 0)
+		collection.AutomaticSize = Enum.AutomaticSize.Y
+		local layout = Components.list(collection, not compact, 12)
+		layout.VerticalAlignment = Enum.VerticalAlignment.Top
+		local columnsToUse = if compact then columns else math.min(columns, 3)
+		local area = Components.surface(collection, "Grade")
+		local gridHeight = math.ceil(#data.cards / columnsToUse) * 96 - 8
+		area.Size = UDim2.new(if compact then 1 else 0.59, if compact then 0 else -6, 0, gridHeight)
 		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.new(1 / columns, -9, 0, 104)
+		grid.CellSize = UDim2.new(1 / columnsToUse, -8, 0, 88)
 		grid.CellPadding = UDim2.fromOffset(8, 8)
 		grid.SortOrder = Enum.SortOrder.LayoutOrder
 		grid.Parent = area
-		local detail = Components.surface(body, "DetalheItem")
-		detail.Size = UDim2.new(1, 0, 0, 0)
+		local detail = Components.surface(collection, "DetalheItem")
+		detail.Size = UDim2.new(if compact then 1 else 0.41, if compact then 0 else -6, 0, 0)
 		detail.AutomaticSize = Enum.AutomaticSize.Y
+		local route = state.query.route
 		local selected: Card? = nil
-		for _, item in ipairs(data.cards) do if item.id == activeTile then selected = item end end
+		for _, item in ipairs(data.cards) do if item.id == selectedTiles[route] then selected = item end end
 		local selectors: { TextButton } = {}
 		local function choose(row: Card)
-			activeTile = row.id
+			selectedTiles[route] = row.id
 			for _, tile in ipairs(selectors) do
 				local active = tile.Name == "Item_" .. row.id
 				tile.BackgroundColor3 = if active then Theme.sage else Theme.paper
@@ -453,14 +480,21 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 		end
 		for index, row in ipairs(data.cards) do
 			local first: Model.Field? = if row.fields then row.fields[1] else nil
-			local title = if first then row.title .. " · " .. first.value else row.title
+			local caption = if route=="worldmap" or route=="horses" then row.subtitle
+				elseif first and first.label=="Quantidade" then "×" .. first.value
+				else if row.facets then row.facets.category else nil
+			local title = if caption then row.title .. "\n" .. caption else row.title
 			local button = Components.button(area, "Item_" .. row.id, title,
 				function() choose(row) end, if row == selected then "active" else "secondary", nil, size)
 			button.LayoutOrder = index
 			table.insert(selectors, button)
 		end
 		if selected then choose(selected)
-		else Components.label(detail, "Selecione um item para ver os detalhes.", size, Theme.subtle) end
+		elseif route=="worldmap" then choose(data.cards[1])
+		else
+			local panel = Components.panel(detail, "Seleção")
+			Components.label(panel, if route=="horses" then "Selecione um cavalo." else "Selecione um item.", size, Theme.subtle)
+		end
 	end
 
 	local function showPage(state: State, compact: boolean, short: boolean, gutter: number, sidebarWidth: number, columns: number)
@@ -525,7 +559,8 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 						local overview = Components.panel(body, "Resumo", 10, Theme.panel)
 						for _, item in ipairs(data.summary) do Components.field(overview, item, size) end
 					end
-					if screen == "inventory" then inventoryGrid(state, columns, size)
+					if screen == "inventory" or screen == "horses" or screen == "worldmap" then
+						collectionGrid(state, if screen=="worldmap" then math.min(3,columns) else columns, size, compact)
 					else for _, row in ipairs(data.cards) do cardInto(body, row, state, size) end end
 					if data.pages > 1 then
 						local pager = Components.scroll(body, "Paginação", true)
@@ -585,12 +620,22 @@ local function create(playerGui: PlayerGui, adapter: Controller.Adapter, subscri
 	local function render()
 		if disposed then return end
 		local state = controller.state()
+		local prefs = state.preferences
+		local player = Players.LocalPlayer
+		player:SetAttribute("ValeSaturation", prefs.saturation)
+		player:SetAttribute("ValeContrast", prefs.contrast)
+		player:SetAttribute("ValeBrightness", prefs.brightness)
+		player:SetAttribute("ValeSunStrength", prefs.sun)
+		player:SetAttribute("ValeShadowSoftness", prefs.softness)
+		player:SetAttribute("ValeMasterVolume", prefs.volume)
+		player:SetAttribute("ValeEffectsVolume", prefs.effects)
 		local dims = gui.AbsoluteSize
 		local scale = if UserInputService.TouchEnabled then math.max(1, state.preferences.scale) else state.preferences.scale
 		local layout = Model.layout(math.max(1, dims.X), math.max(1, dims.Y), scale)
 		local layoutKey = tostring(layout.compact) .. ":" .. layout.columns .. ":" .. scale .. ":" .. tostring(layout.short)
 		local settingsKey = tostring(state.preferences.largeText) .. ":" .. tostring(state.preferences.reduceMotion) .. ":"
-			.. state.preferences.volume .. ":" .. state.preferences.music .. ":" .. state.preferences.effects
+			.. state.preferences.volume .. ":" .. state.preferences.music .. ":" .. state.preferences.effects .. ":"
+			.. prefs.saturation .. ":" .. prefs.contrast .. ":" .. prefs.brightness .. ":" .. prefs.sun .. ":" .. prefs.softness
 		local query = state.query
 		local panelKey = table.concat({query.route, query.subject or "", query.search, query.filterKey or "", query.filter or "",
 			query.sort, tostring(query.page), tostring(state.processing), tostring(state.retryable), tostring(state.started), settingsKey}, ":")
