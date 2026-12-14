@@ -71,3 +71,7 @@ A [pista de montaria](docs/ensaio-montaria-horse.md) usa o GLB enviado pelo usu�
 ## Fase 3 · Animação local do Horse
 
 O [ensaio de animação](docs/ensaio-animacoes-horse.md) usa idle leve e as amostras do clipe original Horse_walk. Gere o place privado com o exportador e o GLB fornecido. A aprovação visual e a troca de estados com dois clientes seguem pendentes.
+
+## Fase 4 · Andamentos do Horse
+
+O [roteiro de teste](docs/ensaio-andamentos-horse.md) lista os limites de velocidade e as variações locais de abordagem dos cascos. Somente o passo veio no GLB enviado. O Place da pista preserva o ensaio anterior e espera revisão visual no Studio.

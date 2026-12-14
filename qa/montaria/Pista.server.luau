@@ -6,6 +6,7 @@ if not RunService:IsStudio() then return end
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Gaits = require(ReplicatedStorage.Andamentos)
 local remote = ReplicatedStorage:FindFirstChild("ControleMontariaTeste")
 if not remote or not remote:IsA("RemoteEvent") then
 	warn("[Montaria] RemoteEvent de teste indisponível.")
@@ -15,7 +16,7 @@ end
 local floor = Instance.new("Part")
 floor.Name = "Pista de montaria"
 floor.Anchored = true
-floor.Size = Vector3.new(80, 2, 80)
+floor.Size = Vector3.new(140, 2, 140)
 floor.Position = Vector3.new(0, -1, 0)
 floor.Material = Enum.Material.Ground
 floor.Color = Color3.fromRGB(146, 123, 89)
@@ -116,7 +117,8 @@ local throttle = 0
 local steer = 0
 local frame = CFrame.new(0, 0, 0)
 local offset = model:GetPivot()
-local maxCoordinate = 28
+local maxCoordinate = 56
+local maxGait, speed, lastLimit = 1, 0, 0
 local motion = 0
 model:SetAttribute("HorseMotion", motion)
 model:SetAttribute("HorseMotionReady", true)
@@ -132,6 +134,7 @@ local function reset()
 	reserved = nil
 	setMotion(0)
 	requestedExit = nil
+	maxGait, speed, lastLimit = 1, 0, 0
 	throttle, steer, lastPacket, lastInput = 0, 0, 0, 0
 	prompt.Enabled = true
 end
@@ -202,8 +205,14 @@ remote.OnServerEvent:Connect(function(player: Player, kind: unknown, forward: un
 	if player ~= reserved or not human or human.Parent ~= player.Character or human.Health <= 0 then return end
 	if kind == "sair" and forward == nil and turn == nil then
 		requestedExit = player
-		throttle, steer = 0, 0
+		throttle, steer, speed = 0, 0, 0
+		setMotion(0)
 		human.Sit = false
+		return
+	end
+	if kind == "limite" and type(forward)=="number" and forward>=1 and forward<=4 and forward%1==0 and turn==nil then
+		local now = os.clock()
+		if now-lastLimit >= 0.12 then maxGait, lastLimit = forward, now end
 		return
 	end
 	if kind ~= "mover" or not axis(forward) or not axis(turn) then return end
@@ -221,16 +230,19 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	if not model.Parent or not seat.Parent or human.Health <= 0 or human.Parent ~= (reserved and reserved.Character) then return end
 	if os.clock() - lastInput > 0.35 then throttle, steer = 0, 0 end
-	if throttle == 0 and steer == 0 then
+	local seconds = math.min(dt, 0.05)
+	local goal = if throttle < 0 then -3 else throttle * Gaits.speeds[maxGait]
+	speed = Gaits.approach(speed, goal, seconds)
+	if speed == 0 and steer == 0 then
 		setMotion(0)
 		return
 	end
-	local seconds = math.min(dt, 0.05)
 	local orientation = frame.Rotation * CFrame.Angles(0, -steer * seconds * 1.5, 0)
-	local nextPosition = frame.Position + orientation.LookVector * throttle * seconds * 7
+	local nextPosition = frame.Position + orientation.LookVector * speed * seconds
 	local position = Vector3.new(math.clamp(nextPosition.X, -maxCoordinate, maxCoordinate), 0,
 		math.clamp(nextPosition.Z, -maxCoordinate, maxCoordinate))
-	setMotion(if (position-frame.Position).Magnitude > 0.001 then throttle else 0)
+	local actual = if seconds>0 then (position-frame.Position).Magnitude/seconds else 0
+	setMotion(math.sign(speed)*math.round(actual*2)/2)
 	frame = CFrame.new(position) * orientation
 	model:PivotTo(frame * offset)
 end)

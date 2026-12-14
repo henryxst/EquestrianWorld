@@ -8,7 +8,8 @@
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
-      "ControleMontariaTeste": { "$className": "RemoteEvent" }
+      "ControleMontariaTeste": { "$className": "RemoteEvent" },
+      "Andamentos": { "$path": "../qa/montaria/Andamentos.luau" }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",

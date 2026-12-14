@@ -5,15 +5,15 @@ if not RunService:IsStudio() then return end
 
 local Shared = game:GetService("ReplicatedStorage")
 local Http = game:GetService("HttpService")
-local VISUAL_DELAY = 0.16
+local Gaits = require(Shared.Andamentos)
 type SourceBone = {name: string, bind: {number}, frames: {{number}}}
 type Clip = {name: string, duration: number, forward: {number}, bones: {SourceBone}}
-type AnimatedBone = {bone: Bone, poses: {CFrame}, idleAxis: Vector3, idleAmount: number}
-type Visual = {root: Model, bones: {AnimatedBone}, frames: number, phase: number, blend: number}
+type AnimatedBone = {bone: Bone, poses: {CFrame}, idleAxis: Vector3, idleAmount: number, limb: number?}
+type Visual = {root: Model, bones: {AnimatedBone}, frames: number, phase: number, speed: number}
 
 local object = Shared:FindFirstChild("HorseMotionData")
 if not object or not object:IsA("StringValue") then
-	warn("[Horse] Use o place do pacote Fase 3 para testar as animações locais.")
+	warn("[Horse] Use o place do pacote Fase 4 para testar as animações locais.")
 	return
 end
 local decoded, value = pcall(function(): Clip
@@ -66,10 +66,10 @@ local function setup(model: Model): Visual?
 			local delta = CFrame.new(position.X,position.Y,position.Z,f[4],f[5],f[6],f[7])
 			table.insert(poses,basis*delta*inverse)
 		end
-		table.insert(tracks,{bone=bone,poses=poses,idleAxis=bone.WorldCFrame:VectorToObjectSpace(right),idleAmount=idle[row.name] or 0})
+		table.insert(tracks,{bone=bone,poses=poses,idleAxis=bone.WorldCFrame:VectorToObjectSpace(right),idleAmount=idle[row.name] or 0,limb=Gaits.leg(row.name)})
 	end
 	if #tracks < 20 or frames <= 0 then return nil end
-	return {root=model,bones=tracks,frames=frames,phase=0,blend=0}
+	return {root=model,bones=tracks,frames=frames,phase=0,speed=0}
 end
 
 local visual: Visual? = nil
@@ -89,7 +89,7 @@ RunService.PreRender:Connect(function(dt)
 			local ok, loaded = pcall(setup,model)
 			if ok and loaded then
 				visual = loaded
-				print(("[Horse] Idle e Horse_walk ativos (%d ossos)."):format(#loaded.bones))
+				print(("[Horse] Idle, Horse_walk e variações de andamento ativos (%d ossos)."):format(#loaded.bones))
 			else
 				warn("[Horse] Confira os ossos da importação do horse.glb.")
 			end
@@ -98,22 +98,25 @@ RunService.PreRender:Connect(function(dt)
 	end
 
 	local motion = current.root:GetAttribute("HorseMotion")
-	local moving = motion==1 or motion==-1
 	local seconds = math.min(dt,0.05)
 	elapsed += seconds
-	current.blend = math.clamp(current.blend + (if moving then 1 else -1)*seconds/VISUAL_DELAY,0,1)
-	if moving then
-		current.phase = (current.phase + seconds*(if motion==-1 then -1 else 1))%clip.duration
-	elseif current.blend==0 then
-		current.phase = 0
-	end
-	local sample = current.phase/clip.duration*current.frames
-	local first = math.min(math.floor(sample)+1,current.frames)
-	local alpha = math.clamp(sample-(first-1),0,1)
+	current.speed = Gaits.approach(current.speed,if type(motion)=="number" then motion else 0,seconds)
+	local low, high, weight = Gaits.blend(current.speed)
+	local cycle = if low==0 then clip.duration else Gaits.durations[low]
+	local nextCycle = if high<=1 then clip.duration else Gaits.durations[high]
+	current.phase = (current.phase + seconds*(if current.speed<0 then -1 else 1)/(cycle+(nextCycle-cycle)*weight))%1
 	local breathing = math.sin(elapsed*2*math.pi/3)
+
+	local function sample(track: AnimatedBone, gait: number): CFrame
+		if gait==0 then
+			return if track.idleAmount==0 then CFrame.identity else CFrame.fromAxisAngle(track.idleAxis,breathing*track.idleAmount)
+		end
+		local index = Gaits.samplePhase(gait, track.limb, current.phase)*current.frames
+		local first = math.min(math.floor(index)+1,current.frames)
+		return track.poses[first]:Lerp(track.poses[first+1],math.clamp(index-(first-1),0,1))
+	end
 	for _, track in ipairs(current.bones) do
-		local rest = if track.idleAmount==0 then CFrame.identity else CFrame.fromAxisAngle(track.idleAxis,breathing*track.idleAmount)
-		local walk = track.poses[first]:Lerp(track.poses[first+1],alpha)
-		track.bone.Transform = rest:Lerp(walk,current.blend)
+		local left = sample(track,low)
+		track.bone.Transform = if low==high or weight==0 then left else left:Lerp(sample(track,high),weight)
 	end
 end)
