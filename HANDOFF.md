@@ -67,3 +67,7 @@ A Mochila, o Plantel e o Mapa compartilham grades com detalhe responsivo. O Vale
 ## Ensaio privado do assento
 
 A [pista de montaria](docs/ensaio-montaria-horse.md) usa o GLB enviado pelo usuário, via importação local no Studio. Os ossos do dorso orientam o assento e o ensaio fica separado dos Places jogáveis. O Play físico precisa ser confirmado antes de avançar.
+
+## Fase 3 · Animação local do Horse
+
+O [ensaio de animação](docs/ensaio-animacoes-horse.md) usa idle leve e as amostras do clipe original Horse_walk. Gere o place privado com o exportador e o GLB fornecido. A aprovação visual e a troca de estados com dois clientes seguem pendentes.

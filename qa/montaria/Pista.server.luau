@@ -43,6 +43,7 @@ local function bone(model: Model, name: string): Bone?
 end
 
 local model = source:Clone()
+model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 model.Name = "CavaloMontariaTeste"
 local back = bone(model, "spine.006")
 local withers = bone(model, "spine.007")
@@ -116,9 +117,20 @@ local steer = 0
 local frame = CFrame.new(0, 0, 0)
 local offset = model:GetPivot()
 local maxCoordinate = 28
+local motion = 0
+model:SetAttribute("HorseMotion", motion)
+model:SetAttribute("HorseMotionReady", true)
+
+local function setMotion(nextMotion: number)
+	if motion ~= nextMotion then
+		motion = nextMotion
+		model:SetAttribute("HorseMotion", motion)
+	end
+end
 
 local function reset()
 	reserved = nil
+	setMotion(0)
 	requestedExit = nil
 	throttle, steer, lastPacket, lastInput = 0, 0, 0, 0
 	prompt.Enabled = true
@@ -209,11 +221,16 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	if not model.Parent or not seat.Parent or human.Health <= 0 or human.Parent ~= (reserved and reserved.Character) then return end
 	if os.clock() - lastInput > 0.35 then throttle, steer = 0, 0 end
-	if throttle == 0 and steer == 0 then return end
+	if throttle == 0 and steer == 0 then
+		setMotion(0)
+		return
+	end
 	local seconds = math.min(dt, 0.05)
 	local orientation = frame.Rotation * CFrame.Angles(0, -steer * seconds * 1.5, 0)
 	local nextPosition = frame.Position + orientation.LookVector * throttle * seconds * 7
-	frame = CFrame.new(math.clamp(nextPosition.X, -maxCoordinate, maxCoordinate), 0,
-		math.clamp(nextPosition.Z, -maxCoordinate, maxCoordinate)) * orientation
+	local position = Vector3.new(math.clamp(nextPosition.X, -maxCoordinate, maxCoordinate), 0,
+		math.clamp(nextPosition.Z, -maxCoordinate, maxCoordinate))
+	setMotion(if (position-frame.Position).Magnitude > 0.001 then throttle else 0)
+	frame = CFrame.new(position) * orientation
 	model:PivotTo(frame * offset)
 end)
