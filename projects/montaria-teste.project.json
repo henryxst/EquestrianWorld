@@ -18,7 +18,8 @@
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "ControlesMontaria": { "$path": "../qa/montaria/Controles.client.luau" }
+        "ControlesMontaria": { "$path": "../qa/montaria/Controles.client.luau" },
+        "AnimacaoHorse": { "$path": "../qa/montaria/AnimacaoHorse.client.luau" }
       }
     }
   }
