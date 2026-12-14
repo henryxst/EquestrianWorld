@@ -1,0 +1,25 @@
+{
+  "name": "EquestrianWorld-Montaria-Teste",
+  "tree": {
+    "$className": "DataModel",
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "Modelos": { "$className": "Folder" }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "ControleMontariaTeste": { "$className": "RemoteEvent" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Pista": { "$path": "../qa/montaria/Pista.server.luau" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "ControlesMontaria": { "$path": "../qa/montaria/Controles.client.luau" }
+      }
+    }
+  }
+}
