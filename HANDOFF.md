@@ -63,3 +63,7 @@ A pilha física posterior confirmou uma falha anterior à escrita em `ReadVoxelC
 ## Interface e rede de destinos
 
 A Mochila, o Plantel e o Mapa compartilham grades com detalhe responsivo. O Vale integra compra territorial à administração de melhorias existente. Os cinco destinos autorizados e os atributos para uma Experience de teste estão no [guia](docs/interface-territorio-cinco-mapas.md). O build local conserva a persistência em memória.
+
+## Ensaio privado do assento
+
+A [pista de montaria](docs/ensaio-montaria-horse.md) usa o GLB enviado pelo usuário, via importação local no Studio. Os ossos do dorso orientam o assento e o ensaio fica separado dos Places jogáveis. O Play físico precisa ser confirmado antes de avançar.
