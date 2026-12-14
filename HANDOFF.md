@@ -59,3 +59,7 @@ Carreira vai no mesmo snapshot do perfil. Adicionar evidência de progresso exig
 A V2 usa o projeto `WORLD_HOME`. O hotfix corrige as matrizes enviadas ao terreno antes de o bootstrap publicar os remotes e registra as falhas originais no Output do servidor. O ensaio físico da V2 e a confirmação da procedência do componente externo dependem do reteste. [Diagnóstico e roteiro](docs/hotfix-p0-studio.md)
 
 A pilha física posterior confirmou uma falha anterior à escrita em `ReadVoxelChannels`. A revisão 23.1 mantém o nome da V2 e corrige a leitura dos canais. Confira o SHA do artefato ao retestar. [Diagnóstico de 23.1](docs/hotfix-p0-studio-23-1.md)
+
+## Interface e rede de destinos
+
+A Mochila, o Plantel e o Mapa compartilham grades com detalhe responsivo. O Vale integra compra territorial à administração de melhorias existente. Os cinco destinos autorizados e os atributos para uma Experience de teste estão no [guia](docs/interface-territorio-cinco-mapas.md). O build local conserva a persistência em memória.

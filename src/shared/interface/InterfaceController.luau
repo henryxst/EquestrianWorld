@@ -22,7 +22,7 @@ export type NoticeKind = "purchase" | "sale" | "birth" | "training_complete" | "
 	| "award" | "capacity"
 type Notice = { code: string, message: string, tone: "success" | "warning" | "error", count: number }
 type Pending = { value: Intent, action: Action, generation: number, attempt: number }
-export type Preferences = { scale: number, largeText: boolean, reduceMotion: boolean, volume: number, music: number, effects: number }
+export type Preferences = { scale: number, largeText: boolean, reduceMotion: boolean, volume: number, music: number, effects: number, saturation: number, contrast: number, brightness: number, sun: number, softness: number }
 
 export type State = {
 	query: Query, status: Status, data: View?, hud: Hud?, active: string?, error: string?, modal: Action?,
@@ -85,6 +85,7 @@ local function new(adapter: Adapter, nextId: () -> string)
 	local cancelAction: (() -> ())? = nil
 	local preferences: Preferences = {
 		scale = 1, largeText = false, reduceMotion = false, volume = 1, music = 0.65, effects = 0.8,
+		saturation = 0, contrast = 0, brightness = 0, sun = 0.5, softness = 0.5,
 	}
 
 	local function emit()
@@ -272,7 +273,12 @@ local function new(adapter: Adapter, nextId: () -> string)
 		elseif key == "volume" then preferences.volume = Model.number(value, 0, 1)
 		elseif key == "music" then preferences.music = Model.number(value, 0, 1)
 		elseif key == "effects" then preferences.effects = Model.number(value, 0, 1)
-		elseif key == "largeText" then assert(type(value) == "boolean"); preferences.largeText = value
+		elseif key == "saturation" then preferences.saturation = Model.number(value, -0.5, 0.5)
+	elseif key == "contrast" then preferences.contrast = Model.number(value, -0.5, 0.5)
+	elseif key == "brightness" then preferences.brightness = Model.number(value, -0.5, 0.5)
+	elseif key == "sun" then preferences.sun = Model.number(value, 0, 1)
+	elseif key == "softness" then preferences.softness = Model.number(value, 0, 1)
+	elseif key == "largeText" then assert(type(value) == "boolean"); preferences.largeText = value
 		elseif key == "reduceMotion" then assert(type(value) == "boolean"); preferences.reduceMotion = value
 		else error("preferência desconhecida") end
 		emit()

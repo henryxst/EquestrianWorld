@@ -58,7 +58,7 @@ local function travelClock()
 end
 local idA,idB,idCross="vale_central_1","vale_central_2","vale_central_4"
 
-test("catálogo tem dois mapas implementados e cinco destinos preparados",function()
+test("catálogo oferece cinco destinos e preserva dois mapas experimentais",function()
 	local n=0
 	local seen: {[string]:boolean}={}
 	for _, map in ipairs(Catalog.maps) do
@@ -66,7 +66,7 @@ test("catálogo tem dois mapas implementados e cinco destinos preparados",functi
 		seen[map.id]=true
 		if map.ready then n+=1 end
 	end
-	assert(#Catalog.maps==7 and n==2 and Catalog.get("FALSO")==nil)
+	assert( #Catalog.maps==7 and #Catalog.destinations==5 and n==5 and Catalog.get("FALSO")==nil)
 end)
 test("PlaceIds só vêm da configuração validada",function()
 	assert(not pcall(Catalog.configure,{WORLD_HOME=0}))
@@ -83,7 +83,14 @@ test("rota requer a origem, o destino, o estado e a região autorizados",functio
 	assert(not Catalog.canTravel("WORLD_MARKET","WORLD_HOME",nil,places))
 	assert(not Catalog.canTravel("WORLD_HOME","WORLD_HOME","vale_central",places))
 	assert(not Catalog.canTravel("WORLD_HOME","WORLD_MARKET",nil,noCost))
-	assert(not Catalog.canTravel("WORLD_HOME","WORLD_WILD",nil,Catalog.configure({WORLD_HOME=100,WORLD_WILD=300})))
+	local five = Catalog.configure({WORLD_HOME=100,WORLD_MARKET=200,WORLD_WILD=300,WORLD_TRAINING=400,
+		WORLD_BREEDING=500,WORLD_EXHIBITION=600})
+	for _, source in ipairs(Catalog.destinations) do
+		for _, target in ipairs(Catalog.destinations) do
+			assert(Catalog.canTravel(source.id,target.id,target.region,five)==(source.id~=target.id))
+		end
+	end
+	assert(not Catalog.canTravel("WORLD_HOME","WORLD_EXHIBITION",nil,five))
 end)
 test("região usa IDs estáveis e parcelas contíguas sem cruzar a estrada pública",function()
 	assert(#Land.parcels==6 and Land.region=="vale_central")
@@ -380,6 +387,24 @@ test("compras antes e depois dos turnos mantêm preço, saldo e estoque",functio
 		assert(shop.economy.quote("feno").buy==price)
 		assert(shop.inventory.quantity(shop.buyer,"feno")==index)
 		assert(shop.economy.balance(shop.buyer)==2000-index*price)
+	end
+end)
+
+test("bilhete autoritativo mantém o cavalo em circuito pelos cinco Places",function()
+	local configured=Catalog.configure({WORLD_HOME=100,WORLD_MARKET=200,WORLD_WILD=300,
+		WORLD_TRAINING=400,WORLD_BREEDING=500})
+	local make=travelClock()
+	local travel=make()
+	local origin="WORLD_HOME"
+	for _, destination in ipairs({"WORLD_MARKET","WORLD_WILD","WORLD_TRAINING","WORLD_BREEDING","WORLD_HOME"}) do
+		local ticket=assert(travel.prepare(1,origin,destination,{"aurora"},configured))
+		local saved=travel.snapshot()
+		assert(not Travel.allowsWriter(saved,origin,1000) and Travel.allowsWriter(saved,destination,1000))
+		local arrived=make()
+		arrived.restore(saved)
+		assert(arrived.receive(1,ticket.id,destination))
+		assert(arrived.where(1)==destination and arrived.horseAt("aurora")==destination)
+		travel,origin=arrived,destination
 	end
 end)
 

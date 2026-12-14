@@ -5,6 +5,7 @@ local Catalog=require(Shared.universe.WorldCatalog)
 local Market=require(Shared.universe.MarketPlan)
 local Specialty=require(Shared.career.SpecialtyPlan)
 local Vale=require(script.Parent.Parent.world.ValeService)
+local TerrainPlan=require(Shared.world.Vale)
 local Rural=require(script.Parent.Parent.world.RuralBuildings)
 local Pieces=require(script.Parent.Parent.world.RuralPieces)
 
@@ -62,7 +63,7 @@ local function build(map: Catalog.Map): Folder
 	end
 	local spawn=Instance.new("SpawnLocation")
 	spawn.Name,spawn.Anchored,spawn.Neutral,spawn.Transparency,spawn.Duration="Ponto de chegada",true,true,1,0
-	local arrival=if map.id=="WORLD_WILD" then Vector3.new(-94,18.65,18) elseif plan then Vector3.new(plan.x,18.65,plan.z-9) else Vector3.new(map.arrival.x,18.65,map.arrival.z)
+	local arrival=if map.id=="WORLD_WILD" then Vector3.new(map.arrival.x,TerrainPlan.sample(map.seed,map.arrival.x,map.arrival.z).height+0.65,map.arrival.z) elseif plan then Vector3.new(plan.x,18.65,plan.z-9) else Vector3.new(map.arrival.x,18.65,map.arrival.z)
 	spawn.Size,spawn.Position,spawn.Parent=Vector3.new(8,0.5,8),arrival,root
 	root:SetAttribute("Ready",true)
 	return root

@@ -34,7 +34,7 @@ local Specialty = require(game:GetService("ReplicatedStorage").EquestrianShared.
 local function start()
 	local id=ServerStorage:FindFirstChild("EquestrianWorldId")
 	local context=if id and id:IsA("StringValue") then assert(World.get(id.Value),"mapa Rojo inválido") else nil
-	local localPreview = RunService:IsStudio() and context ~= nil
+	local localPreview = RunService:IsStudio() and context ~= nil and not context.ready
 		and (context.id == "WORLD_WILD" or Specialty.get(context.id) ~= nil)
 	if context and not context.ready and not localPreview then
 		if RunService:IsStudio() then Scene.build(context) end
