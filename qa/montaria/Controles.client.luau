@@ -11,6 +11,9 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:FindFirstChild("ControleMontariaTeste")
 if not remote or not remote:IsA("RemoteEvent") then return end
 
+local limits = {
+	[Enum.KeyCode.One]=1, [Enum.KeyCode.Two]=2, [Enum.KeyCode.Three]=3, [Enum.KeyCode.Four]=4,
+}
 local held: { [Enum.KeyCode]: boolean } = {}
 local function isRiding(): boolean
 	local character = player.Character
@@ -40,8 +43,11 @@ Context:BindAction("EquestrianMontariaTeste", function(_, state, input)
 	if not isRiding() or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 	if input.KeyCode == Enum.KeyCode.X then
 		if state == Enum.UserInputState.Begin then remote:FireServer("sair") end
+	elseif limits[input.KeyCode] then
+		if state == Enum.UserInputState.Begin then remote:FireServer("limite", limits[input.KeyCode]) end
 	else
 		held[input.KeyCode] = state == Enum.UserInputState.Begin or state == Enum.UserInputState.Change
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.X)
+end, false, Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.X,
+	Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four)
